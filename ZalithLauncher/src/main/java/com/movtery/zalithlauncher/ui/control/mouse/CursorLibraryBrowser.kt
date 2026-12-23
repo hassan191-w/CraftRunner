@@ -128,8 +128,14 @@ private fun fetchCursorSets(page: Int): List<CursorSetItem> {
     val seen = mutableSetOf<String>()
     return pattern.findAll(html).mapNotNull { match ->
         val slug = match.groupValues[2]
-        val title = match.groupValues[3].replace(Regex("(?is)<[^>]+>"), " ").decodeHtml().trim().replace(Regex("\\s+"), " ")
-        if (slug.isBlank() || title.isBlank() || !seen.add(slug) || isBlockedCursorTitle(title)) null
+        val anchor = match.value
+        val anchorText = match.groupValues[3].replace(Regex("(?is)<[^>]+>"), " ").decodeHtml().trim().replace(Regex("\\s+"), " ")
+        val title = anchorText.ifBlank {
+            Regex("(?i)(?:alt|title)\\s*=\\s*['\\\"]([^'\\\"]+)").find(anchor)?.groupValues?.get(1)?.decodeHtml().orEmpty()
+        }
+        val nearbyText = html.substring((match.range.last + 1).coerceAtMost(html.length), (match.range.last + 700).coerceAtMost(html.length))
+            .replace(Regex("(?is)<[^>]+>"), " ").decodeHtml()
+        if (slug.isBlank() || title.isBlank() || !seen.add(slug) || isBlockedCursorTitle("$title $nearbyText")) null
         else CursorSetItem(title, slug)
     }.toList()
 }
