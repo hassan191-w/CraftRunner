@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -119,6 +122,8 @@ fun ControlSettingsScreen(
     eventViewModel: EventViewModel,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
+    val context = LocalContext.current
+
     BaseScreen(
         Triple(key, mainScreenKey, false),
         Triple(NormalNavKey.Settings.Control, settingsScreenKey, false)
@@ -204,6 +209,20 @@ fun ControlSettingsScreen(
                         getRadioEnable = { true },
                         maxItemsInEachRow = 2
                     )
+
+                    TextButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://www.rw-designer.com/cursor-library")
+                                )
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Browse RealWorld Cursor Library")
+                    }
 
                     var arrowMouseOperation by remember { mutableStateOf<MousePointerOperation>(MousePointerOperation.None) }
                     MousePointerCard(
