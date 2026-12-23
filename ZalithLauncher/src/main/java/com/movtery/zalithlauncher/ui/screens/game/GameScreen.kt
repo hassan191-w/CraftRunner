@@ -1109,7 +1109,6 @@ private fun GameLaunchSplash(
                     modifier = Modifier.fillMaxSize(),
                     autoPlay = true,
                     loop = true,
-                    muted = true
                 )
             }
             mediaFile.exists() && isImage -> {
