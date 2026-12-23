@@ -63,7 +63,11 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
         onDismissRequest = onDismiss,
         title = { Text("RealWorld Cursor Library") },
         text = {
-            Column(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 480.dp)
+            ) {
                 Text("Browse cursor sets and install compatible cursors directly into CraftRunner.")
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
@@ -77,7 +81,10 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                 if (loading) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
                 error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .heightIn(min = 120.dp, max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(items.filter { it.title.contains(query, true) || it.author.contains(query, true) }, key = { it.slug }) { item ->
