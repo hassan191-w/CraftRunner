@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +100,7 @@ import com.movtery.zalithlauncher.ui.control.input.HidableInputLayout
 import com.movtery.zalithlauncher.ui.control.input.TextInputMode
 import com.movtery.zalithlauncher.ui.screens.game.elements.OpenFolderLayer
 import com.movtery.zalithlauncher.ui.screens.game.elements.OpenFolderOperation
+import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
 import com.movtery.zalithlauncher.utils.device.PhysicalMouseChecker
 import com.movtery.zalithlauncher.utils.getDisplayFriendlyRes
@@ -106,6 +108,8 @@ import com.movtery.zalithlauncher.utils.getParcelableSafely
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.GamepadViewModel
+import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
@@ -352,6 +356,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     private val vmViewModel: VMViewModel by viewModels()
 
     private var applySizeToSurface: ((width: Int, height: Int) -> Unit)? = null
+    private val backgroundViewModel: BackgroundViewModel by viewModels()
+    private var hasGameFrame by mutableStateOf(false)
 
     private inline fun <T> withHandler(block: AbstractHandler.() -> T): T {
         return vmViewModel.session.handler.block()
@@ -406,9 +412,11 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
             }
         )
 
-        //设置画面渲染输出回调
+        // Keep the selected launcher image/video visible until the game produces its first frame.
+        hasGameFrame = false
         CallbackBridge.setGraphicOutputListener {
             withHandler { onGraphicOutput() }
+            runOnUiThread { hasGameFrame = true }
         }
 
         window?.apply {
@@ -803,6 +811,20 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     }
                 }
             )
+
+            // Draw the selected launcher media above the still-black game surface.
+            // GameScreen content stays above it, so the waiting message remains visible.
+            if (!hasGameFrame && backgroundViewModel.isValid) {
+                CompositionLocalProvider(
+                    LocalBackgroundViewModel provides backgroundViewModel
+                ) {
+                    Background(
+                        viewModel = backgroundViewModel,
+                        modifier = Modifier.fillMaxSize(),
+                        allowVideo = true
+                    )
+                }
+            }
 
             content()
         }
