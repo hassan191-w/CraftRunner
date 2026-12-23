@@ -21,7 +21,7 @@ suspend fun downloadCursorImageFromUrl(pageUrl: String, destination: File) = wit
     require(start.protocol == "https" || start.protocol == "http") { "Only HTTP and HTTPS links are supported." }
     validatePublicHost(start)
 
-    val first = readUrl(start, MAX_CURSOR_PAGE_BYTES)
+    val first = readUrl(start, MAX_CURSOR_IMAGE_BYTES)
     val imageUrl = if (first.contentType.startsWith("image/") || looksLikeImage(first.bytes)) {
         start
     } else {
@@ -49,20 +49,26 @@ suspend fun downloadCursorImageFromUrl(pageUrl: String, destination: File) = wit
 
 private data class UrlResponse(val bytes: ByteArray, val contentType: String)
 
-private fun readUrl(url: URL, limit: Int): UrlResponse {
+private fun readUrl(url: URL, limit: Int, redirectsLeft: Int = 5): UrlResponse {
     validatePublicHost(url)
     val connection = (url.openConnection() as HttpURLConnection).apply {
         connectTimeout = 12_000
         readTimeout = 12_000
-        instanceFollowRedirects = true
+        instanceFollowRedirects = false
         setRequestProperty("User-Agent", "CraftRunner-CursorImporter/1.0")
         setRequestProperty("Accept", "image/*,text/html;q=0.9,*/*;q=0.5")
     }
     try {
         val status = connection.responseCode
+        if (status in 300..399) {
+            require(redirectsLeft > 0) { "The website redirected too many times." }
+            val location = connection.getHeaderField("Location")
+                ?: throw IllegalArgumentException("The website returned an invalid redirect.")
+            val redirectedUrl = URL(url, location)
+            validatePublicHost(redirectedUrl)
+            return readUrl(redirectedUrl, limit, redirectsLeft - 1)
+        }
         require(status in 200..299) { "The website returned HTTP $status." }
-        val finalUrl = connection.url
-        validatePublicHost(finalUrl)
         val contentType = connection.contentType.orEmpty().substringBefore(';').lowercase()
         val stream = connection.inputStream
         val output = ByteArrayOutputStream()
@@ -114,7 +120,8 @@ private fun looksLikeImage(bytes: ByteArray): Boolean =
 
 private fun validatePublicHost(url: URL) {
     val host = url.host.lowercase()
-    require(host.isNotBlank() && host != "localhost" && !host.endsWith(".localhost") && !host.endsWith(".local")) {
+    require(host.isNotBlank() && host != "localhost" && !host.endsWith(".localhost") && !host.endsWith(".local") &&
+        host != "::1" && !host.startsWith("fc") && !host.startsWith("fd") && !host.startsWith("fe80:")) {
         "Local network addresses are not supported."
     }
     val ipv4 = host.split(".").mapNotNull { it.toIntOrNull() }
