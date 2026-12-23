@@ -289,21 +289,7 @@ fun MainScreen(
                                 color = Color.Black
                             ) {}
                         }
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = Color.Black.copy(alpha = 0.38f)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Starting Minecraft…",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.headlineSmall
-                                )
-                            }
-                        }
+
                     }
                 }
             }
