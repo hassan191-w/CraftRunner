@@ -78,6 +78,8 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.game.launch.LaunchGame
+import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.game.youtube.YouTubeScreen
 import com.movtery.zalithlauncher.path.URL_ORIGINAL_PROJECT
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -267,6 +269,42 @@ fun MainScreen(
                         .padding(all = 6.dp)
                 ) {
                     changeTasksExpandedState()
+                }
+
+                if (LaunchGame.isLaunching) {
+                    val backgroundViewModel = LocalBackgroundViewModel.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                    ) {
+                        if (backgroundViewModel?.isValid == true) {
+                            Background(
+                                viewModel = backgroundViewModel,
+                                modifier = Modifier.fillMaxSize(),
+                                allowVideo = true
+                            )
+                        } else {
+                            Surface(
+                                modifier = Modifier.fillMaxSize(),
+                                color = Color.Black
+                            ) {}
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = Color.Black.copy(alpha = 0.38f)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Starting Minecraft…",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineSmall
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
