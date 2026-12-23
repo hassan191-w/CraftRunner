@@ -140,6 +140,9 @@ class BaseMinecraftDownloader(
             } else {
                 File(targetPath, "objects/${hashedPath}".replace("/", File.separator))
             }
+            // Ensure every hash-sharded asset directory exists before the downloader opens the file.
+            // Some Android file providers fail when the intermediate "objects/xx" folder is absent.
+            targetFile.ensureParentDirectory()
             scheduleDownload("$MINECRAFT_RES$hashedPath".mapBMCLMirrorUrls(), objectInfo.hash, targetFile, objectInfo.size)
         }
     }
