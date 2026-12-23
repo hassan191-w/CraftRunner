@@ -25,7 +25,6 @@ import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.fixedFileUrl
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.getPlatformClassesOrNull
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.getSHA1
-import com.movtery.zalithlauncher.game.download.assets.platform.mcim.mapMCIMMirrorUrls
 import com.movtery.zalithlauncher.game.download.assets.platform.mcim.mapCurseForgeMirrorUrls
 import com.movtery.zalithlauncher.game.download.assets.platform.mirroredCurseForgeSource
 import com.movtery.zalithlauncher.game.download.assets.platform.mirroredPlatformSearcher
