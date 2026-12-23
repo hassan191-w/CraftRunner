@@ -41,6 +41,7 @@ private const val RW_BASE = "https://www.rw-designer.com"
 private const val MAX_ZIP_BYTES = 30 * 1024 * 1024
 private const val MAX_ENTRY_BYTES = 5 * 1024 * 1024
 private const val MAX_TOTAL_BYTES = 50 * 1024 * 1024
+private const val CURSOR_IO_BUFFER_BYTES = 64 * 1024
 
 private data class CursorSetItem(val title: String, val slug: String, val author: String = "", val previewUrl: String? = null)
 
@@ -220,6 +221,7 @@ private fun isBlockedCursorTitle(title: String): Boolean {
 private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
     val zipBytes = readBytes(URL("$RW_BASE/cursor-downloadset/${item.slug}.zip"), MAX_ZIP_BYTES)
     val extracted = linkedMapOf<String, Bitmap>()
+    val unclassified = mutableListOf<Bitmap>()
     var total = 0
     var entryCount = 0
     ZipInputStream(ByteArrayInputStream(zipBytes)).use { zip ->
@@ -229,7 +231,7 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
             require(entryCount <= 160) { "This cursor pack contains too many files." }
             if (!entry.isDirectory && entry.name.endsWith(".cur", true)) {
                 val output = ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
+                val buffer = ByteArray(CURSOR_IO_BUFFER_BYTES)
                 while (true) {
                     val n = zip.read(buffer)
                     if (n < 0) break
@@ -237,12 +239,24 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
                     require(total <= MAX_TOTAL_BYTES && output.size() + n <= MAX_ENTRY_BYTES) { "This cursor pack is too large." }
                     output.write(buffer, 0, n)
                 }
-                val role = cursorRole(entry.name)
-                if (role != null && !extracted.containsKey(role)) decodeCur(output.toByteArray())?.let { extracted[role] = it }
+                val decoded = decodeCur(output.toByteArray())
+                if (decoded != null) {
+                    val role = cursorRole(entry.name)
+                    if (role != null && !extracted.containsKey(role)) extracted[role] = decoded
+                    else if (role == null) unclassified += decoded
+                    else decoded.recycle()
+                }
             }
             zip.closeEntry()
         }
     }
+    // Retain cursor images with custom filenames and assign them to unused slots.
+    val fallbackRoles = listOf("hand", "ibeam", "crosshair", "resize_ns", "resize_ew", "resize_all", "not_allowed")
+    for (role in fallbackRoles) {
+        if (unclassified.isEmpty()) break
+        if (!extracted.containsKey(role)) extracted[role] = unclassified.removeAt(0)
+    }
+    unclassified.forEach { it.recycle() }
     require(extracted.isNotEmpty()) { "The downloaded set has no compatible cursor images." }
     val destinations = mapOf(
         "arrow" to arrowPointerFile, "hand" to linkPointerFile, "ibeam" to iBeamPointerFile,
