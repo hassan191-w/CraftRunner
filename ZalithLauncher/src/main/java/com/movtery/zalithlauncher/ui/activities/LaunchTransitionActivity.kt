@@ -36,7 +36,7 @@ class LaunchTransitionActivity : BaseAppCompatActivity() {
         super.onCreate(savedInstanceState)
         current = WeakReference(this)
         window?.apply {
-            setBackgroundDrawable(android.graphics.Color.BLACK.let(android.graphics.ColorDrawable::new))
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))
             addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         setContent {
