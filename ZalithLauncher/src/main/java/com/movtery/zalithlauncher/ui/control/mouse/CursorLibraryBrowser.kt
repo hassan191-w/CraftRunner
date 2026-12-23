@@ -52,6 +52,7 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
     var items by remember { mutableStateOf<List<CursorSetItem>>(emptyList()) }
     var page by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
+    var submittedQuery by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -60,7 +61,7 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
         loading = true
         error = null
         try {
-            items = withContext(Dispatchers.IO) { fetchCursorSets(target) }
+            items = withContext(Dispatchers.IO) { fetchCursorSets(target, submittedQuery) }
             page = target
         } catch (t: Throwable) {
             error = t.message ?: "Could not load the cursor library."
@@ -95,18 +96,18 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Text("RealWorld Cursor Library", style = MaterialTheme.typography.titleLarge)
+                    Text("Global Cursor Library", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = onDismiss) { Text("Close") }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Browse cursor sets and install compatible cursors directly into CraftRunner.")
+                Text("Search the worldwide cursor collection and install compatible cursor packs.")
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Filter this page") }
+                    label = { Text("Search cursor packs") }
                 )
                 Spacer(Modifier.height(8.dp))
                 if (loading) {
@@ -123,7 +124,7 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(vertical = 8.dp)
                 ) {
-                    items(items.filter { it.title.contains(query, true) || it.author.contains(query, true) }, key = { it.slug }) { item ->
+                    items(items, key = { it.slug }) { item ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(item.title)
@@ -167,9 +168,9 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
     }
 }
 
-private fun fetchCursorSets(page: Int): List<CursorSetItem> {
-    val path = "/cursor-library/set-${page * 40}"
-    val html = readText(URL(RW_BASE + path))
+private fun fetchCursorSets(page: Int, search: String = ""): List<CursorSetItem> {
+    val target = if (search.isBlank()) URL(RW_BASE + "/cursor-library/set-" + (page * 40)) else URL(RW_BASE + "/cursor-library?search=" + java.net.URLEncoder.encode(search, "UTF-8"))
+    val html = readText(target)
     val pattern = Regex("(?is)<a\\b[^>]*href=[\\\"'](/cursor-set/([^\\\"'/?#]+))[^\\\"']*[\\\"'][^>]*>(.*?)</a>")
     val seen = mutableSetOf<String>()
     return pattern.findAll(html).mapNotNull { match ->
