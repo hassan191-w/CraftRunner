@@ -20,7 +20,6 @@ package com.movtery.zalithlauncher.game.download.assets.platform.mcim
 
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
-import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
 import com.movtery.zalithlauncher.utils.isChinaMainland
 
 private const val ROOT = "https://mod.mcimirror.top"
