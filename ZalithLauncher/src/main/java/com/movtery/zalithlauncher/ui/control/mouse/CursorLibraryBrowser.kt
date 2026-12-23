@@ -229,7 +229,7 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
             val entry = zip.nextEntry ?: break
             entryCount++
             require(entryCount <= 160) { "This cursor pack contains too many files." }
-            if (!entry.isDirectory && entry.name.endsWith(".cur", true)) {
+            if (!entry.isDirectory && (entry.name.endsWith(".cur", true) || entry.name.endsWith(".ani", true))) {
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(CURSOR_IO_BUFFER_BYTES)
                 while (true) {
@@ -239,7 +239,8 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
                     require(total <= MAX_TOTAL_BYTES && output.size() + n <= MAX_ENTRY_BYTES) { "This cursor pack is too large." }
                     output.write(buffer, 0, n)
                 }
-                val decoded = decodeCur(output.toByteArray())
+                val entryBytes = output.toByteArray()
+                val decoded = if (entry.name.endsWith(".ani", true)) decodeAniFirstFrame(entryBytes) else decodeCur(entryBytes)
                 if (decoded != null) {
                     val role = cursorRole(entry.name)
                     if (role != null && !extracted.containsKey(role)) extracted[role] = decoded
@@ -282,16 +283,31 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
 private fun cursorRole(name: String): String? {
     val n = name.substringAfterLast('/').substringBeforeLast('.').lowercase().replace('-', '_').replace(' ', '_')
     return when {
-        listOf("left_ptr", "arrow", "normal", "default", "pointer").any { n.contains(it) } -> "arrow"
-        listOf("hand", "link", "pointing", "hyperlink").any { n.contains(it) } -> "hand"
-        listOf("ibeam", "i_beam", "xterm", "text").any { n.contains(it) } -> "ibeam"
-        listOf("crosshair", "cross", "precision", "tcross").any { n.contains(it) } -> "crosshair"
-        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side").any { n.contains(it) } -> "resize_ns"
-        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side").any { n.contains(it) } -> "resize_ew"
-        listOf("resize_all", "size_all", "move", "fleur", "all_scroll").any { n.contains(it) } -> "resize_all"
-        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none").any { n.contains(it) } -> "not_allowed"
+        listOf("left_ptr", "arrow", "normal", "default", "pointer", "normal_select").any { n.contains(it) } -> "arrow"
+        listOf("hand", "link", "pointing", "hyperlink", "link_select", "person_select", "help_select", "busy", "working").any { n.contains(it) } -> "hand"
+        listOf("ibeam", "i_beam", "xterm", "text", "text_select").any { n.contains(it) } -> "ibeam"
+        listOf("crosshair", "cross", "precision", "tcross", "aim").any { n.contains(it) } -> "crosshair"
+        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side", "vertical_resize").any { n.contains(it) } -> "resize_ns"
+        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side", "horizontal_resize").any { n.contains(it) } -> "resize_ew"
+        listOf("resize_all", "size_all", "move", "fleur", "all_scroll", "move_cursor").any { n.contains(it) } -> "resize_all"
+        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none", "unavailable").any { n.contains(it) } -> "not_allowed"
         else -> null
     }
+}
+
+
+/** ANI is a RIFF container with embedded CUR frames. Install its first frame. */
+private fun decodeAniFirstFrame(bytes: ByteArray): Bitmap? {
+    if (bytes.size < 16 || String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF" ||
+        String(bytes, 8, 4, Charsets.US_ASCII) != "ACON") return null
+    for (i in 12 until bytes.size - 8) {
+        if (String(bytes, i, 4, Charsets.US_ASCII) != "icon") continue
+        val size = ByteBuffer.wrap(bytes, i + 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
+        if (size in 22..MAX_ENTRY_BYTES && i.toLong() + 8L + size <= bytes.size) {
+            decodeCur(bytes.copyOfRange(i + 8, i + 8 + size))?.let { return it }
+        }
+    }
+    return null
 }
 
 private fun decodeCur(bytes: ByteArray): Bitmap? {
