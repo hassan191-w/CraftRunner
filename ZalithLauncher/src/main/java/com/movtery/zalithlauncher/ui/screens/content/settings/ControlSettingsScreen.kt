@@ -59,7 +59,7 @@ import com.movtery.zalithlauncher.contract.MediaPickerContract
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.setting.AllSettings
-import com.movtery.zalithlauncher.setting.enums.CursorTintPreset
+import com.movtery.zalithlauncher.setting.enums.CursorThemePreset
 import com.movtery.zalithlauncher.setting.enums.GestureActionType
 import com.movtery.zalithlauncher.setting.enums.MouseControlMode
 import com.movtery.zalithlauncher.setting.unit.ParcelableSettingUnit
@@ -188,19 +188,17 @@ fun ControlSettingsScreen(
                     EnumSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Top,
-                        unit = AllSettings.cursorTintPreset,
-                        entries = CursorTintPreset.entries,
-                        title = "Built-in cursor styles",
-                        summary = "Choose a ready-made color for every cursor shape.",
+                        unit = AllSettings.cursorThemePreset,
+                        entries = CursorThemePreset.entries,
+                        title = "Built-in cursor themes",
+                        summary = "Offline cursor looks inspired by Windows 11, Windows 7, Windows XP, Linux and macOS.",
                         getRadioText = {
                             when (it) {
-                                CursorTintPreset.DEFAULT -> "Original"
-                                CursorTintPreset.WHITE -> "White"
-                                CursorTintPreset.CYAN -> "Cyan"
-                                CursorTintPreset.PINK -> "Pink"
-                                CursorTintPreset.PURPLE -> "Purple"
-                                CursorTintPreset.LIME -> "Lime"
-                                CursorTintPreset.GOLD -> "Gold"
+                                CursorThemePreset.WINDOWS_11 -> "Windows 11"
+                                CursorThemePreset.WINDOWS_7 -> "Windows 7"
+                                CursorThemePreset.WINDOWS_XP -> "Windows XP"
+                                CursorThemePreset.LINUX -> "Linux"
+                                CursorThemePreset.MACOS -> "macOS"
                             }
                         },
                         getRadioEnable = { true },
