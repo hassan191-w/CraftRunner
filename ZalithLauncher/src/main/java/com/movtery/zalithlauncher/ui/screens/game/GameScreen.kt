@@ -23,6 +23,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,6 +63,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -96,6 +98,11 @@ import com.movtery.zalithlauncher.setting.enums.isLauncherInDarkTheme
 import com.movtery.zalithlauncher.setting.enums.toAction
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.terracotta.Terracotta
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.MenuState
 import com.movtery.zalithlauncher.ui.components.rememberBoxSize
@@ -140,6 +147,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import android.net.Uri
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -730,6 +738,14 @@ fun GameScreen(
             visible = showGameInfo && !AllSettings.disableLoadingPopup.state
         )
 
+        // Full-screen launch artwork stays above the game surface until its first frame.
+        if (showGameInfo) {
+            GameLaunchSplash(
+                versionName = version.getVersionName(),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
         LogBox(
             enableLog = !viewModel.isEditingLayout && logState.value,
             onClose = {
@@ -1068,4 +1084,83 @@ private fun Offset.sendPosition() {
 
 private fun Float.sumPosition(): Float {
     return (this * (AllSettings.resolutionRatio.state / 100f))
+}
+
+
+@Composable
+private fun GameLaunchSplash(
+    versionName: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val mediaFile = remember { PathManager.FILE_LAUNCHER_BACKGROUND }
+    val isVideo = remember(mediaFile) {
+        mediaFile.extension.lowercase() in setOf("mp4", "m4v", "webm", "mkv", "3gp", "mov")
+    }
+    val isImage = remember(mediaFile) {
+        mediaFile.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
+    }
+
+    Box(
+        modifier = modifier.background(androidx.compose.ui.graphics.Color(0xFF10141C)),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            mediaFile.exists() && isVideo -> {
+                VideoPlayer(
+                    videoUri = Uri.fromFile(mediaFile),
+                    modifier = Modifier.fillMaxSize(),
+                    autoPlay = true,
+                    loop = true,
+                    muted = true
+                )
+            }
+            mediaFile.exists() && isImage -> {
+                val request = remember(mediaFile) {
+                    ImageRequest.Builder(context)
+                        .data(mediaFile)
+                        .allowHardware(false)
+                        .crossfade(false)
+                        .build()
+                }
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.Color.Transparent,
+                            androidx.compose.ui.graphics.Color(0xCC080B10)
+                        )
+                    )
+                )
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Bottom,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = versionName,
+                style = MaterialTheme.typography.titleLarge,
+                color = androidx.compose.ui.graphics.Color.White
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+            LoadingIndicator()
+            Spacer(modifier = Modifier.size(8.dp))
+            Text(
+                text = "Starting Minecraft…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.ui.graphics.Color.White
+            )
+        }
+    }
 }
