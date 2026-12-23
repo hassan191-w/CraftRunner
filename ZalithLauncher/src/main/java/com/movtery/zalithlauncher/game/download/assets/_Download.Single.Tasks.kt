@@ -154,7 +154,7 @@ private fun downloadSingleFile(
                     downloadFromMirrorListSuspend(
                         urls = version
                             .platformDownloadUrl()
-                            .let { urls -> if (version.platform == Platform.CURSEFORGE) urls.mapCurseForgeMirrorUrls() else urls.mapMCIMMirrorUrls() },
+                            .let { urls -> if (version.platform() == Platform.CURSEFORGE) urls.mapCurseForgeMirrorUrls() else urls.mapMCIMMirrorUrls() },
                         sha1 = version.platformSha1(),
                         outputFile = file.ensureParentDirectory(),
                         sizeCallback = { size ->
