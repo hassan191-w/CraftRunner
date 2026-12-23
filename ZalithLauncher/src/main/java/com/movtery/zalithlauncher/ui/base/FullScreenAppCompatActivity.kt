@@ -30,6 +30,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
 abstract class FullScreenAppCompatActivity : AbstractAppCompatActivity() {
+    private var keepSystemBarsVisible = false
+
+    /** Temporarily expose Android status/navigation bars for system-shade gestures. */
+    fun setSystemBarsVisibleForOverlay(visible: Boolean) {
+        keepSystemBarsVisible = visible
+        window.decorView.systemUiVisibility = if (visible) {
+            View.SYSTEM_UI_FLAG_VISIBLE
+        } else {
+            0
+        }
+        if (!visible) applyFullscreen()
+    }
     /**
      * @return 决定是否忽略前置摄像头区域
      */
@@ -55,6 +67,10 @@ abstract class FullScreenAppCompatActivity : AbstractAppCompatActivity() {
     private fun applyFullscreen() {
         val decorView = window.decorView
         val visibilityChangeListener = OnSystemUiVisibilityChangeListener { visibility: Int ->
+            if (keepSystemBarsVisible) {
+                decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
+                return@OnSystemUiVisibilityChangeListener
+            }
             if (!isInMultiWindowMode) {
                 if ((visibility and View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) {
                     decorView.systemUiVisibility = (
