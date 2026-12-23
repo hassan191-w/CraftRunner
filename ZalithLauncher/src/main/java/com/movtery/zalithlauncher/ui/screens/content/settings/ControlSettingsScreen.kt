@@ -30,6 +30,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +59,7 @@ import com.movtery.zalithlauncher.contract.MediaPickerContract
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.setting.enums.CursorTintPreset
 import com.movtery.zalithlauncher.setting.enums.GestureActionType
 import com.movtery.zalithlauncher.setting.enums.MouseControlMode
 import com.movtery.zalithlauncher.setting.unit.ParcelableSettingUnit
@@ -71,6 +77,7 @@ import com.movtery.zalithlauncher.ui.components.infiniteShimmer
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.control.gyroscope.isGyroscopeAvailable
 import com.movtery.zalithlauncher.ui.control.mouse.CursorHotspot
+import com.movtery.zalithlauncher.ui.control.mouse.downloadCursorImageFromUrl
 import com.movtery.zalithlauncher.ui.control.mouse.MouseHotspotEditorDialog
 import com.movtery.zalithlauncher.ui.control.mouse.MousePointer
 import com.movtery.zalithlauncher.ui.control.mouse.arrowPointerFile
@@ -86,6 +93,7 @@ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
+import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.EnumSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.IntSliderSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.ListSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCard
@@ -98,6 +106,7 @@ import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import java.io.File
@@ -176,10 +185,32 @@ fun ControlSettingsScreen(
                 ) {
                     val mouseSize = AllSettings.mouseSize.state
 
+                    EnumSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Top,
+                        unit = AllSettings.cursorTintPreset,
+                        entries = CursorTintPreset.entries,
+                        title = "Built-in cursor styles",
+                        summary = "Choose a ready-made color for every cursor shape.",
+                        getRadioText = {
+                            when (it) {
+                                CursorTintPreset.DEFAULT -> "Original"
+                                CursorTintPreset.WHITE -> "White"
+                                CursorTintPreset.CYAN -> "Cyan"
+                                CursorTintPreset.PINK -> "Pink"
+                                CursorTintPreset.PURPLE -> "Purple"
+                                CursorTintPreset.LIME -> "Lime"
+                                CursorTintPreset.GOLD -> "Gold"
+                            }
+                        },
+                        getRadioEnable = { true },
+                        maxItemsInEachRow = 2
+                    )
+
                     var arrowMouseOperation by remember { mutableStateOf<MousePointerOperation>(MousePointerOperation.None) }
                     MousePointerCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Top,
+                        position = CardPosition.Middle,
                         title = stringResource(R.string.settings_control_mouse_pointer_arrow_title),
                         summary = stringResource(R.string.settings_control_mouse_pointer_arrow_summary),
                         mouseSize = mouseSize,
@@ -649,6 +680,10 @@ private fun MousePointerCard(
     val context = LocalContext.current
     var triggerState by remember { mutableIntStateOf(0) }
     var fileExists by remember { mutableStateOf(false) }
+    var showUrlDialog by remember { mutableStateOf(false) }
+    var cursorUrl by remember { mutableStateOf("") }
+    var importingFromUrl by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(triggerState) {
         fileExists = withContext(Dispatchers.IO) { mousePointerFile.exists() }
@@ -696,6 +731,59 @@ private fun MousePointerCard(
         }
     }
 
+    if (showUrlDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!importingFromUrl) showUrlDialog = false },
+            title = { Text("Import cursor from a website") },
+            text = {
+                Column {
+                    Text("Paste a webpage link or a direct image URL. CraftRunner will look for the page's preview image and show it in the cursor preview.")
+                    OutlinedTextField(
+                        value = cursorUrl,
+                        onValueChange = { cursorUrl = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Website or image URL") },
+                        singleLine = true,
+                        enabled = !importingFromUrl
+                    )
+                    if (importingFromUrl) {
+                        Text("Downloading and checking image…")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = cursorUrl.isNotBlank() && !importingFromUrl,
+                    onClick = {
+                        importingFromUrl = true
+                        coroutineScope.launch {
+                            try {
+                                downloadCursorImageFromUrl(cursorUrl, mousePointerFile)
+                                triggerState++
+                                showUrlDialog = false
+                            } catch (th: Throwable) {
+                                submitError(
+                                    ErrorViewModel.ThrowableMessage(
+                                        title = androidText(R.string.error_import_image),
+                                        message = androidText(th.getMessageOrToString())
+                                    )
+                                )
+                            } finally {
+                                importingFromUrl = false
+                            }
+                        }
+                    }
+                ) { Text("Download") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !importingFromUrl,
+                    onClick = { showUrlDialog = false }
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
     SettingsCard(
         modifier = modifier,
         position = position
@@ -734,6 +822,16 @@ private fun MousePointerCard(
                     painter = painterResource(R.drawable.ic_upload),
                     contentDescription = stringResource(R.string.generic_import),
                     text = stringResource(R.string.generic_import)
+                )
+
+                IconTextButton(
+                    onClick = {
+                        cursorUrl = ""
+                        showUrlDialog = true
+                    },
+                    painter = painterResource(R.drawable.ic_upload),
+                    contentDescription = "Import cursor from website",
+                    text = "From URL"
                 )
 
                 IconTextButton(
