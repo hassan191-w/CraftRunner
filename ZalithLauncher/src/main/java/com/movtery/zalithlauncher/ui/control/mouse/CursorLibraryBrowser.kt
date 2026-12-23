@@ -141,7 +141,7 @@ private fun fetchCursorSets(page: Int): List<CursorSetItem> {
 }
 
 private fun isBlockedCursorTitle(title: String): Boolean {
-    val blockedTerms = listOf("gun", "rifle", "pistol", "weapon", "knife", "bomb", "grenade", "ammo")
+    val blockedTerms = listOf("gun", "rifle", "pistol", "weapon", "knife", "bomb", "grenade", "ammo", "war", "wwii", "warbird", "battle", "sword", "axe", "blade", "military", "sniper")
     val normalized = title.lowercase()
     return blockedTerms.any { Regex("(^|[^a-z])${Regex.escape(it)}([^a-z]|$)").containsMatchIn(normalized) }
 }
@@ -237,7 +237,7 @@ private fun decodeCur(bytes: ByteArray): Bitmap? {
     val compression = b.getInt(offset + 16)
     if (header < 40 || width <= 0 || doubledHeight == 0 || bits !in listOf(24, 32) || compression != 0) return null
     val height = kotlin.math.abs(doubledHeight) / 2
-    if (height <= 0 || width > 8192 || height > 8192) return null
+    if (height <= 0 || width > 1024 || height > 1024) return null
     val rowBytes = ((width * bits + 31) / 32) * 4
     val xorBytes = rowBytes.toLong() * height
     if (offset.toLong() + header + xorBytes > offset.toLong() + size) return null
@@ -251,7 +251,7 @@ private fun decodeCur(bytes: ByteArray): Bitmap? {
 
 private fun readText(url: URL): String = readBytes(url, 3 * 1024 * 1024).toString(Charsets.UTF_8)
 
-private fun readBytes(url: URL, maxBytes: Int): ByteArray {
+private fun readBytes(url: URL, maxBytes: Int, redirectsLeft: Int = 4): ByteArray {
     require(url.protocol == "https" && url.host.equals("www.rw-designer.com", true)) { "Only the official RealWorld Cursor Library host is allowed." }
     val connection = (url.openConnection() as HttpURLConnection).apply {
         connectTimeout = 15000
@@ -262,10 +262,11 @@ private fun readBytes(url: URL, maxBytes: Int): ByteArray {
     try {
         val status = connection.responseCode
         if (status in 300..399) {
+            require(redirectsLeft > 0) { "The cursor library redirected too many times." }
             val location = connection.getHeaderField("Location") ?: error("Invalid redirect.")
             val next = URL(url, location)
             require(next.protocol == "https" && next.host.equals("www.rw-designer.com", true)) { "The cursor library redirected to an untrusted host." }
-            return readBytes(next, maxBytes)
+            return readBytes(next, maxBytes, redirectsLeft - 1)
         }
         require(status in 200..299) { "RealWorld returned HTTP $status." }
         val out = ByteArrayOutputStream()
