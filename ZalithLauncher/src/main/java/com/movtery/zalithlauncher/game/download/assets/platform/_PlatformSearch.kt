@@ -107,7 +107,7 @@ suspend fun <E: AbstractPlatformSearcher, T> mirroredPlatformSearcher(
  * 镜像源只能在中国地区使用
  */
 fun mirroredCurseForgeSource(
-    enabledMirror: Boolean = true
+    enabledMirror: Boolean = isChinaMainland()
 ): List<CurseForgeSearcher> {
     val source = AllSettings.assetSearchSource.getValue()
     val mirrorSource = mirrorCurseForgeSearcher.takeIf { enabledMirror }

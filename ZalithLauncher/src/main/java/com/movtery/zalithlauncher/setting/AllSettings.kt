@@ -31,7 +31,6 @@ import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.setting.enums.AppLanguage
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.ChromaMode
-import com.movtery.zalithlauncher.setting.enums.CursorThemePreset
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.GestureActionType
 import com.movtery.zalithlauncher.setting.enums.HomePageType
@@ -199,9 +198,6 @@ object AllSettings : SettingsRegistry() {
     val logBufferFlushInterval = intSetting("logBufferFlushInterval", 200, 100..1000)
 
     //Control
-    /** Global tint for the virtual mouse cursor images. */
-    val cursorThemePreset = enumSetting("cursorThemePreset", CursorThemePreset.WINDOWS_11)
-
     /**
      * 实体鼠标控制
      */

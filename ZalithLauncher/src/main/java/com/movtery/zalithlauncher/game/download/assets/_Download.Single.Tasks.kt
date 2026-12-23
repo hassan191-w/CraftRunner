@@ -25,9 +25,7 @@ import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.download.assets.platform.PlatformVersion
 import com.movtery.zalithlauncher.game.download.assets.platform.getVersions
-import com.movtery.zalithlauncher.game.download.assets.platform.Platform
 import com.movtery.zalithlauncher.game.download.assets.platform.mcim.mapMCIMMirrorUrls
-import com.movtery.zalithlauncher.game.download.assets.platform.mcim.mapCurseForgeMirrorUrls
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.ui.AndroidStringText
@@ -154,7 +152,7 @@ private fun downloadSingleFile(
                     downloadFromMirrorListSuspend(
                         urls = version
                             .platformDownloadUrl()
-                            .let { urls -> if (version.platform() == Platform.CURSEFORGE) urls.mapCurseForgeMirrorUrls() else urls.mapMCIMMirrorUrls() },
+                            .mapMCIMMirrorUrls(),
                         sha1 = version.platformSha1(),
                         outputFile = file.ensureParentDirectory(),
                         sizeCallback = { size ->

@@ -1,0 +1,281 @@
+package com.movtery.zalithlauncher.ui.control.mouse
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.ZipInputStream
+
+private const val RW_BASE = "https://www.rw-designer.com"
+private const val MAX_ZIP_BYTES = 30 * 1024 * 1024
+private const val MAX_ENTRY_BYTES = 5 * 1024 * 1024
+private const val MAX_TOTAL_BYTES = 50 * 1024 * 1024
+
+private data class CursorSetItem(val title: String, val slug: String, val author: String = "")
+
+@Composable
+fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<CursorSetItem>>(emptyList()) }
+    var page by remember { mutableIntStateOf(0) }
+    var query by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    suspend fun loadPage(target: Int) {
+        loading = true
+        error = null
+        try {
+            items = withContext(Dispatchers.IO) { fetchCursorSets(target) }
+            page = target
+        } catch (t: Throwable) {
+            error = t.message ?: "Could not load the cursor library."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(Unit) { loadPage(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("RealWorld Cursor Library") },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                Text("Browse cursor sets and install compatible cursors directly into CraftRunner.")
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Filter this page") }
+                )
+                Spacer(Modifier.height(8.dp))
+                if (loading) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
+                error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(items.filter { it.title.contains(query, true) || it.author.contains(query, true) }, key = { it.slug }) { item ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(item.title)
+                                if (item.author.isNotBlank()) Text("by ${item.author}")
+                                Spacer(Modifier.height(4.dp))
+                                Button(
+                                    enabled = downloading == null,
+                                    onClick = {
+                                        scope.launch {
+                                            downloading = item.slug
+                                            error = null
+                                            try {
+                                                val count = withContext(Dispatchers.IO) { downloadAndInstallCursorSet(item) }
+                                                onInstalled("Installed $count cursor images from ${item.title}.")
+                                            } catch (t: Throwable) {
+                                                error = t.message ?: "Could not install this cursor set."
+                                            } finally {
+                                                downloading = null
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    if (downloading == item.slug) CircularProgressIndicator(Modifier.size(18.dp))
+                                    else Text("Download and apply")
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(enabled = !loading && page > 0, onClick = { scope.launch { loadPage(page - 1) } }) { Text("Previous") }
+                    Text("Page ${page + 1}")
+                    TextButton(enabled = !loading, onClick = { scope.launch { loadPage(page + 1) } }) { Text("Next") }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+private fun fetchCursorSets(page: Int): List<CursorSetItem> {
+    val path = "/cursor-library/set-${page * 40}"
+    val html = readText(URL(RW_BASE + path))
+    val pattern = Regex("(?is)<a\\b[^>]*href=[\\\"'](/cursor-set/([^\\\"'/?#]+))[^\\\"']*[\\\"'][^>]*>(.*?)</a>")
+    val seen = mutableSetOf<String>()
+    return pattern.findAll(html).mapNotNull { match ->
+        val slug = match.groupValues[2]
+        val title = match.groupValues[3].replace(Regex("(?is)<[^>]+>"), " ").decodeHtml().trim().replace(Regex("\\s+"), " ")
+        if (slug.isBlank() || title.isBlank() || !seen.add(slug) || isBlockedCursorTitle(title)) null
+        else CursorSetItem(title, slug)
+    }.toList()
+}
+
+private fun isBlockedCursorTitle(title: String): Boolean {
+    val blockedTerms = listOf("gun", "rifle", "pistol", "weapon", "knife", "bomb", "grenade", "ammo")
+    val normalized = title.lowercase()
+    return blockedTerms.any { Regex("(^|[^a-z])${Regex.escape(it)}([^a-z]|$)").containsMatchIn(normalized) }
+}
+
+private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
+    val zipBytes = readBytes(URL("$RW_BASE/cursor-downloadset/${item.slug}.zip"), MAX_ZIP_BYTES)
+    val extracted = linkedMapOf<String, Bitmap>()
+    var total = 0
+    var entryCount = 0
+    ZipInputStream(ByteArrayInputStream(zipBytes)).use { zip ->
+        while (true) {
+            val entry = zip.nextEntry ?: break
+            entryCount++
+            require(entryCount <= 160) { "This cursor pack contains too many files." }
+            if (!entry.isDirectory && entry.name.endsWith(".cur", true)) {
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val n = zip.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    require(total <= MAX_TOTAL_BYTES && output.size() + n <= MAX_ENTRY_BYTES) { "This cursor pack is too large." }
+                    output.write(buffer, 0, n)
+                }
+                val role = cursorRole(entry.name)
+                if (role != null && !extracted.containsKey(role)) decodeCur(output.toByteArray())?.let { extracted[role] = it }
+            }
+            zip.closeEntry()
+        }
+    }
+    require(extracted.isNotEmpty()) { "The downloaded set has no compatible cursor images." }
+    val destinations = mapOf(
+        "arrow" to arrowPointerFile, "hand" to linkPointerFile, "ibeam" to iBeamPointerFile,
+        "crosshair" to crossHairPointerFile, "resize_ns" to resizeNSPointerFile,
+        "resize_ew" to resizeEWPointerFile, "resize_all" to resizeAllPointerFile,
+        "not_allowed" to notAllowedPointerFile
+    )
+    var installed = 0
+    extracted.forEach { (role, bitmap) ->
+        val target = destinations[role] ?: return@forEach
+        target.parentFile?.mkdirs()
+        target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        installed++
+    }
+    File(arrowPointerFile.parentFile, "realworld-${item.slug}.source.txt").writeText(
+        "Source: $RW_BASE/cursor-set/${item.slug}\nPack: ${item.title}\n"
+    )
+    require(installed > 0) { "No supported cursor roles were found in this pack." }
+    return installed
+}
+
+private fun cursorRole(name: String): String? {
+    val n = name.substringAfterLast('/').substringBeforeLast('.').lowercase().replace('-', '_').replace(' ', '_')
+    return when {
+        listOf("left_ptr", "arrow", "normal", "default", "pointer").any { n.contains(it) } -> "arrow"
+        listOf("hand", "link", "pointing", "hyperlink").any { n.contains(it) } -> "hand"
+        listOf("ibeam", "i_beam", "xterm", "text").any { n.contains(it) } -> "ibeam"
+        listOf("crosshair", "cross", "precision", "tcross").any { n.contains(it) } -> "crosshair"
+        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side").any { n.contains(it) } -> "resize_ns"
+        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side").any { n.contains(it) } -> "resize_ew"
+        listOf("resize_all", "size_all", "move", "fleur", "all_scroll").any { n.contains(it) } -> "resize_all"
+        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none").any { n.contains(it) } -> "not_allowed"
+        else -> null
+    }
+}
+
+private fun decodeCur(bytes: ByteArray): Bitmap? {
+    if (bytes.size < 22) return null
+    val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+    if (b.getShort(0).toInt() != 0 || b.getShort(2).toInt() != 2) return null
+    val count = b.getShort(4).toInt() and 0xffff
+    var offset = -1
+    var size = 0
+    for (i in 0 until count) {
+        val e = 6 + i * 16
+        if (e + 16 > bytes.size) continue
+        val candidateSize = b.getInt(e + 8)
+        val candidateOffset = b.getInt(e + 12)
+        if (candidateSize > size && candidateOffset >= 0 && candidateSize > 0 && candidateOffset.toLong() + candidateSize <= bytes.size) {
+            offset = candidateOffset
+            size = candidateSize
+        }
+    }
+    if (offset < 0) return null
+    val png = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+    if (size >= 8 && bytes.copyOfRange(offset, offset + 8).contentEquals(png)) return BitmapFactory.decodeByteArray(bytes, offset, size)
+    if (size < 40) return null
+    val header = b.getInt(offset)
+    val width = b.getInt(offset + 4)
+    val doubledHeight = b.getInt(offset + 8)
+    val bits = b.getShort(offset + 14).toInt() and 0xffff
+    val compression = b.getInt(offset + 16)
+    if (header < 40 || width <= 0 || doubledHeight == 0 || bits !in listOf(24, 32) || compression != 0) return null
+    val height = kotlin.math.abs(doubledHeight) / 2
+    if (height <= 0 || width > 8192 || height > 8192) return null
+    val rowBytes = ((width * bits + 31) / 32) * 4
+    val xorBytes = rowBytes.toLong() * height
+    if (offset.toLong() + header + xorBytes > offset.toLong() + size) return null
+    val dib = bytes.copyOfRange(offset, offset + header + xorBytes.toInt())
+    ByteBuffer.wrap(dib).order(ByteOrder.LITTLE_ENDIAN).putInt(8, if (doubledHeight < 0) -height else height)
+    val bmp = ByteBuffer.allocate(14 + dib.size).order(ByteOrder.LITTLE_ENDIAN)
+    bmp.put(0x42.toByte()).put(0x4d.toByte())
+    bmp.putInt(14 + dib.size).putInt(0).putInt(14 + header).put(dib)
+    return BitmapFactory.decodeByteArray(bmp.array(), 0, bmp.capacity())
+}
+
+private fun readText(url: URL): String = readBytes(url, 3 * 1024 * 1024).toString(Charsets.UTF_8)
+
+private fun readBytes(url: URL, maxBytes: Int): ByteArray {
+    require(url.protocol == "https" && url.host.equals("www.rw-designer.com", true)) { "Only the official RealWorld Cursor Library host is allowed." }
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15000
+        readTimeout = 20000
+        instanceFollowRedirects = false
+        setRequestProperty("User-Agent", "CraftRunner-CursorLibrary/1.0")
+    }
+    try {
+        val status = connection.responseCode
+        if (status in 300..399) {
+            val location = connection.getHeaderField("Location") ?: error("Invalid redirect.")
+            val next = URL(url, location)
+            require(next.protocol == "https" && next.host.equals("www.rw-designer.com", true)) { "The cursor library redirected to an untrusted host." }
+            return readBytes(next, maxBytes)
+        }
+        require(status in 200..299) { "RealWorld returned HTTP $status." }
+        val out = ByteArrayOutputStream()
+        connection.inputStream.use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                require(out.size() + n <= maxBytes) { "The download exceeds the size limit." }
+                out.write(buffer, 0, n)
+            }
+        }
+        return out.toByteArray()
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun String.decodeHtml(): String = replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")

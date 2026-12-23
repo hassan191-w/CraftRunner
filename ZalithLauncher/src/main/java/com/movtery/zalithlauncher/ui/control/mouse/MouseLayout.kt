@@ -320,7 +320,7 @@ fun MousePointer(
     triggerRefresh: Any? = null,
     crossfade: Boolean = false
 ) {
-    val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile) {
+    val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile, mouseFile?.lastModified()) {
         value = withContext(Dispatchers.IO) { mouseFile?.exists() == true }
     }
     val theme = AllSettings.cursorThemePreset.state
@@ -335,7 +335,7 @@ fun MousePointer(
         CursorShape.NotAllowed -> R.drawable.img_mouse_pointer_not_allowed
     }
 
-    val model = remember(fileExists, triggerRefresh, cursorShape, theme) {
+    val model = remember(fileExists, triggerRefresh, cursorShape, theme, mouseFile?.lastModified()) {
         if (fileExists && mouseFile != null) mouseFile else defaultRes
     }
 

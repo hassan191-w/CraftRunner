@@ -530,7 +530,7 @@
     <string name="game_vulkan_check_supp">Your device supports running Minecraft 26.2+ with Vulkan</string>
     <!-- Renderers -->
     <string name="renderer_version_support">MC Version Support:</string>
-    <string name="renderer_version_unsupported_warning">The current renderer %s does not officially support this game version. Performance may be very low with reduced FPS, and rendering errors or crashes may occur. Single-player is recommended. Continue at your own risk?</string>
+    <string name="renderer_version_unsupported_warning">The current renderer %s does not support this game version. Continuing to use it may cause rendering errors or crashes! Are you sure you want to proceed?</string>
     <string name="renderer_version_storage_permissions">The current renderer %s can be configured via a config file. Please enable external storage permission for the launcher first, otherwise it will not be able to read and load the renderer\'s configuration!</string>
     <string name="renderer_version_storage_permissions_sdk30">The current renderer %s can be configured via a config file. Please enable the "Manage All Files" permission for the launcher first, otherwise it will not be able to read and load the renderer\'s configuration!</string>
     <!-- Plugins -->

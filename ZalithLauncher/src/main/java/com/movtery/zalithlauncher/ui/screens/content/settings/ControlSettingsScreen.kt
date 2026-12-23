@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.ui.screens.content.settings
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
@@ -80,6 +81,7 @@ import com.movtery.zalithlauncher.ui.components.infiniteShimmer
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.control.gyroscope.isGyroscopeAvailable
 import com.movtery.zalithlauncher.ui.control.mouse.CursorHotspot
+import com.movtery.zalithlauncher.ui.control.mouse.CursorLibraryBrowserDialog
 import com.movtery.zalithlauncher.ui.control.mouse.downloadCursorImageFromUrl
 import com.movtery.zalithlauncher.ui.control.mouse.MouseHotspotEditorDialog
 import com.movtery.zalithlauncher.ui.control.mouse.MousePointer
@@ -123,6 +125,7 @@ fun ControlSettingsScreen(
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
     val context = LocalContext.current
+    var showCursorLibrary by remember { mutableStateOf(false) }
 
     BaseScreen(
         Triple(key, mainScreenKey, false),
@@ -211,17 +214,19 @@ fun ControlSettingsScreen(
                     )
 
                     TextButton(
-                        onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://www.rw-designer.com/cursor-library")
-                                )
-                            )
-                        },
+                        onClick = { showCursorLibrary = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Browse RealWorld Cursor Library")
+                        Text("Browse and install cursor packs")
+                    }
+                    if (showCursorLibrary) {
+                        CursorLibraryBrowserDialog(
+                            onDismiss = { showCursorLibrary = false },
+                            onInstalled = { message ->
+                                showCursorLibrary = false
+                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            }
+                        )
                     }
 
                     var arrowMouseOperation by remember { mutableStateOf<MousePointerOperation>(MousePointerOperation.None) }

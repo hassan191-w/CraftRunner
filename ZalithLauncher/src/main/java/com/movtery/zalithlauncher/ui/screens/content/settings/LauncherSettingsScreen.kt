@@ -355,28 +355,12 @@ private fun CustomBackground(
             Text(text = stringResource(R.string.settings_launcher_background_title))
             Text(text = stringResource(R.string.settings_launcher_background_summary))
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Button(
+            onClick = {
+                mediaPicker.launch(Unit)
+            }
         ) {
-            Button(
-                onClick = {
-                    mediaPicker.launch(Unit)
-                }
-            ) {
-                Text(text = stringResource(R.string.generic_select))
-            }
-            if (backgroundViewModel.isValid) {
-                Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            backgroundViewModel.delete()
-                        }
-                    }
-                ) {
-                    Text(text = "Remove")
-                }
-            }
+            Text(text = stringResource(R.string.generic_select))
         }
     }
 }
