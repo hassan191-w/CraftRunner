@@ -281,16 +281,21 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
 }
 
 private fun cursorRole(name: String): String? {
-    val n = name.substringAfterLast('/').substringBeforeLast('.').lowercase().replace('-', '_').replace(' ', '_')
+    // RealWorld packs use Windows role names (Normal, Help, Working, Vertical,
+    // Diagonal 1, Unavaliable, etc.), while Linux packs use Xcursor names.
+    val n = name.substringAfterLast('/').substringBeforeLast('.')
+        .lowercase()
+        .replace(Regex("[^a-z0-9]+"), "_")
+        .trim('_')
     return when {
-        listOf("left_ptr", "arrow", "normal", "default", "pointer", "normal_select").any { n.contains(it) } -> "arrow"
-        listOf("hand", "link", "pointing", "hyperlink", "link_select", "person_select", "help_select", "busy", "working").any { n.contains(it) } -> "hand"
+        listOf("left_ptr", "arrow", "normal", "default", "pointer", "normal_select", "alternate", "working", "progress").any { n.contains(it) } -> "arrow"
+        listOf("hand", "link", "pointing", "hyperlink", "link_select", "person_select", "help_select", "help", "handwriting").any { n.contains(it) } -> "hand"
         listOf("ibeam", "i_beam", "xterm", "text", "text_select").any { n.contains(it) } -> "ibeam"
-        listOf("crosshair", "cross", "precision", "tcross", "aim").any { n.contains(it) } -> "crosshair"
-        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side", "vertical_resize").any { n.contains(it) } -> "resize_ns"
-        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side", "horizontal_resize").any { n.contains(it) } -> "resize_ew"
-        listOf("resize_all", "size_all", "move", "fleur", "all_scroll", "move_cursor").any { n.contains(it) } -> "resize_all"
-        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none", "unavailable").any { n.contains(it) } -> "not_allowed"
+        listOf("crosshair", "precision", "tcross", "aim").any { n.contains(it) } -> "crosshair"
+        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side", "vertical", "vertical_resize").any { n.contains(it) } -> "resize_ns"
+        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side", "horizontal", "horizontal_resize").any { n.contains(it) } -> "resize_ew"
+        listOf("resize_all", "size_all", "move", "fleur", "all_scroll", "move_cursor", "diagonal").any { n.contains(it) } -> "resize_all"
+        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none", "unavailable", "unavaliable", "busy").any { n.contains(it) } -> "not_allowed"
         else -> null
     }
 }
@@ -304,7 +309,17 @@ private fun decodeAniFirstFrame(bytes: ByteArray): Bitmap? {
         if (String(bytes, i, 4, Charsets.US_ASCII) != "icon") continue
         val size = ByteBuffer.wrap(bytes, i + 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
         if (size in 22..MAX_ENTRY_BYTES && i.toLong() + 8L + size <= bytes.size) {
-            decodeCur(bytes.copyOfRange(i + 8, i + 8 + size))?.let { return it }
+            val frame = bytes.copyOfRange(i + 8, i + 8 + size)
+            // ANI frame chunks may contain either CUR (type 2) or ICO (type 1)
+            // image directories. Convert ICO's directory type to CUR; the
+            // renderer does not use the hotspot metadata.
+            decodeCur(frame)?.let { return it }
+            if (frame.size >= 6 && frame[0] == 0.toByte() && frame[1] == 0.toByte() &&
+                frame[2] == 1.toByte() && frame[3] == 0.toByte()) {
+                frame[2] = 2
+                frame[3] = 0
+                decodeCur(frame)?.let { return it }
+            }
         }
     }
     return null
