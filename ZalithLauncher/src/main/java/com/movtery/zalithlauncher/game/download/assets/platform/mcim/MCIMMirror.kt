@@ -20,6 +20,7 @@ package com.movtery.zalithlauncher.game.download.assets.platform.mcim
 
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
+import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
 import com.movtery.zalithlauncher.utils.isChinaMainland
 
 private const val ROOT = "https://mod.mcimirror.top"
@@ -86,4 +87,17 @@ fun Array<String>.mapMCIMMirrorUrls(): List<String> {
         }
     }
     return toList()
+}
+
+/**
+ * CurseForge downloads use MCIM globally when available, while retaining the
+ * original CDN URL as a fallback. Modrinth keeps its existing regional policy.
+ */
+fun String.mapCurseForgeMirrorUrls(): List<String> {
+    if (!startsWith("https://edge.forgecdn.net")) return listOf(this)
+    val mirrored = replaceFirst("https://edge.forgecdn.net", ROOT)
+    return when (AllSettings.assetDownloadSource.getValue()) {
+        MirrorSourceType.OFFICIAL_FIRST -> listOf(this, mirrored)
+        MirrorSourceType.MIRROR_FIRST -> listOf(mirrored, this)
+    }
 }
