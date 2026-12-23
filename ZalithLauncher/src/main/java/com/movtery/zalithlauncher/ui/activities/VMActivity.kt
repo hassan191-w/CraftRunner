@@ -566,6 +566,8 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
     override fun onPostResume() {
         super.onPostResume()
+        // The real game surface is now foregrounded; remove the temporary video activity.
+        LaunchTransitionActivity.finishIfShowing()
         lifecycleScope.launch {
             if (vmViewModel.isRunning) {
                 delay(50L.milliseconds)
