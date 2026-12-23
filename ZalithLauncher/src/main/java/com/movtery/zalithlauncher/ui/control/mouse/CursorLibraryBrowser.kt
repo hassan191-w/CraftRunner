@@ -252,7 +252,7 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
         }
     }
     // Retain cursor images with custom filenames and assign them to unused slots.
-    val fallbackRoles = listOf("hand", "ibeam", "crosshair", "resize_ns", "resize_ew", "resize_all", "not_allowed")
+    val fallbackRoles = listOf("arrow", "hand", "ibeam", "crosshair", "resize_ns", "resize_ew", "resize_all", "not_allowed")
     for (role in fallbackRoles) {
         if (unclassified.isEmpty()) break
         if (!extracted.containsKey(role)) extracted[role] = unclassified.removeAt(0)
