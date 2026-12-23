@@ -104,19 +104,15 @@ suspend fun <E: AbstractPlatformSearcher, T> mirroredPlatformSearcher(
 }
 
 /**
- * 镜像源只能在中国地区使用
+ * CurseForge mirror is tried first in every region. The official API is kept
+ * as a fallback in case the mirror is temporarily unavailable.
  */
 fun mirroredCurseForgeSource(
-    enabledMirror: Boolean = isChinaMainland()
+    enabledMirror: Boolean = true
 ): List<CurseForgeSearcher> {
-    val source = AllSettings.assetSearchSource.getValue()
     val mirrorSource = mirrorCurseForgeSearcher.takeIf { enabledMirror }
-    return when (source) {
-        MirrorSourceType.OFFICIAL_FIRST ->
-            listOfNotNull(curseForgeSearcher, mirrorSource)
-        MirrorSourceType.MIRROR_FIRST ->
-            listOfNotNull(mirrorSource, curseForgeSearcher)
-    }
+        ?: return listOf(curseForgeSearcher)
+    return listOf(mirrorSource, curseForgeSearcher)
 }
 
 /**

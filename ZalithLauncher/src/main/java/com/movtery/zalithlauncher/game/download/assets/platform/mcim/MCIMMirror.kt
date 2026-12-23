@@ -55,6 +55,18 @@ fun String.mapMCIMMirrorUrls(): List<String> {
 }
 
 /**
+ * CurseForge CDN URLs are routed through MCIM first in every region.
+ * Keep the original CDN URL as a fallback if the mirror cannot serve the file.
+ * This helper is intentionally separate from mapMCIMMirrorUrls so Modrinth
+ * keeps its existing regional mirror behavior.
+ */
+fun String.mapCurseForgeMirrorUrls(): List<String> {
+    val mirroredUrl = takeIf { it.startsWith("https://edge.forgecdn.net") }
+        ?.replaceFirst("https://edge.forgecdn.net", ROOT)
+    return listOfNotNull(mirroredUrl, this).distinct()
+}
+
+/**
  * 根据是否为中国地区决定，是否启用 MCIM 镜像源，若启用，则会根据优先级，生成链接集合
  *
  * 特殊：本身就已经是多链接的形式了，这个函数要做的事情：
