@@ -45,6 +45,10 @@ import com.movtery.zalithlauncher.bridge.CursorShape
 import com.movtery.zalithlauncher.bridge.ZLBridgeStates
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.setting.enums.CursorTintPreset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.BlendMode
 import com.movtery.zalithlauncher.setting.enums.MouseControlMode
 import com.movtery.zalithlauncher.utils.device.PhysicalMouseChecker
 import com.movtery.zalithlauncher.utils.file.child
@@ -341,6 +345,7 @@ fun MousePointer(
         contentDescription = null,
         alignment = imageAlignment,
         contentScale = ContentScale.Fit,
+        colorFilter = AllSettings.cursorTintPreset.state.argb?.let { ColorFilter.tint(Color(it), BlendMode.SrcIn) },
         modifier = modifier.size(mouseSize)
     )
 }
