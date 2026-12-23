@@ -372,7 +372,7 @@ private fun readBytes(url: URL, maxBytes: Int, redirectsLeft: Int = 4): ByteArra
         require(status in 200..299) { "RealWorld returned HTTP $status." }
         val out = ByteArrayOutputStream()
         connection.inputStream.use { input ->
-            val buffer = ByteArray(8192)
+            val buffer = ByteArray(CURSOR_IO_BUFFER_BYTES)
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
