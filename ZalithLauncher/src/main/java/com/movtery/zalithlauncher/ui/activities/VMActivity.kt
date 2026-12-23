@@ -61,7 +61,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CompletableDeferred
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.jakewharton.processphoenix.ProcessPhoenix
 import com.movtery.inputmap.keycodes.LwjglGlfwKeycode
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.bridge.CURSOR_DISABLED
@@ -406,8 +405,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                         renderer = AllSettings.renderer.getValue()
                     )
                 } else {
-                    //重启启动器
-                    ProcessPhoenix.triggerRebirth(this@VMActivity)
+                    // Normal game exit: close only the game activity and reveal the existing launcher.
+                    LaunchTransitionActivity.finishIfShowing()
+                    finish()
                 }
             }
         )
