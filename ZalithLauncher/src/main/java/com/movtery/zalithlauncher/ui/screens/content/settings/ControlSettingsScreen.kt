@@ -233,7 +233,7 @@ fun ControlSettingsScreen(
                     MousePointerCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
-                        title = stringResource(R.string.settings_control_mouse_pointer_arrow_title),
+                        title = "Mouse arrow (السهم الخاص بالماوس)",
                         summary = stringResource(R.string.settings_control_mouse_pointer_arrow_summary),
                         mouseSize = mouseSize,
                         mousePointerFile = arrowPointerFile,
