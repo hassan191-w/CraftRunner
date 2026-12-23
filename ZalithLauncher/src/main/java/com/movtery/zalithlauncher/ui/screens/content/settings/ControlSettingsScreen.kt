@@ -207,6 +207,7 @@ fun ControlSettingsScreen(
                                 CursorThemePreset.WINDOWS_XP -> "Windows XP"
                                 CursorThemePreset.LINUX -> "Linux"
                                 CursorThemePreset.MACOS -> "macOS"
+                                CursorThemePreset.CUSTOM -> "Custom Mouse"
                             }
                         },
                         getRadioEnable = { true },
@@ -223,6 +224,7 @@ fun ControlSettingsScreen(
                         CursorLibraryBrowserDialog(
                             onDismiss = { showCursorLibrary = false },
                             onInstalled = { message ->
+                                AllSettings.cursorThemePreset.save(CursorThemePreset.CUSTOM)
                                 showCursorLibrary = false
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             }
