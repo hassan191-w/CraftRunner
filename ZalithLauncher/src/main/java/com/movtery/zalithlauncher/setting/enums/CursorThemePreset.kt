@@ -10,5 +10,6 @@ enum class CursorThemePreset(val tintArgb: Long?, val arrowDrawable: Int) {
     WINDOWS_7(0xFF2D6DB5, com.movtery.zalithlauncher.R.drawable.cursor_theme_windows_7),
     WINDOWS_XP(0xFF2864B5, com.movtery.zalithlauncher.R.drawable.cursor_theme_windows_xp),
     LINUX(0xFF30343B, com.movtery.zalithlauncher.R.drawable.cursor_theme_linux),
-    MACOS(null, com.movtery.zalithlauncher.R.drawable.cursor_theme_macos)
+    MACOS(null, com.movtery.zalithlauncher.R.drawable.cursor_theme_macos),
+    CUSTOM(null, com.movtery.zalithlauncher.R.drawable.cursor_theme_windows_11)
 }
