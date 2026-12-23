@@ -31,6 +31,7 @@ import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.setting.enums.AppLanguage
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.ChromaMode
+import com.movtery.zalithlauncher.setting.enums.CursorThemePreset
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.GestureActionType
 import com.movtery.zalithlauncher.setting.enums.HomePageType
@@ -217,6 +218,9 @@ object AllSettings : SettingsRegistry() {
      * 虚拟鼠标大小（Dp）
      */
     val mouseSize = intSetting("mouseSize", 24, 5..50)
+
+    /** Selected built-in cursor theme. */
+    val cursorThemePreset = enumSetting("cursorThemePreset", CursorThemePreset.WINDOWS_11)
 
     /**
      * 虚拟鼠标箭头热点坐标
