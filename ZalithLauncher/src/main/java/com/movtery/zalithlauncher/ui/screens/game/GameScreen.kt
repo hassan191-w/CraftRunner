@@ -1088,6 +1088,7 @@ private fun Float.sumPosition(): Float {
 }
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun GameLaunchSplash(
     versionName: String,
