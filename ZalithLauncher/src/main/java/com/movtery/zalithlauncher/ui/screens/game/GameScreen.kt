@@ -23,7 +23,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -131,6 +130,8 @@ import com.movtery.zalithlauncher.ui.screens.game.elements.SendKeycodeState
 import com.movtery.zalithlauncher.ui.screens.game.multiplayer.TerracottaOperation
 import com.movtery.zalithlauncher.ui.screens.game.multiplayer.rememberTerracottaViewModel
 import com.movtery.zalithlauncher.ui.screens.main.control_editor.ControlEditor
+import com.movtery.zalithlauncher.utils.image.isImageFile
+import com.movtery.zalithlauncher.utils.video.isVideoFile
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.viewmodel.EditorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
@@ -1094,12 +1095,8 @@ private fun GameLaunchSplash(
 ) {
     val context = LocalContext.current
     val mediaFile = remember { PathManager.FILE_LAUNCHER_BACKGROUND }
-    val isVideo = remember(mediaFile) {
-        mediaFile.extension.lowercase() in setOf("mp4", "m4v", "webm", "mkv", "3gp", "mov")
-    }
-    val isImage = remember(mediaFile) {
-        mediaFile.extension.lowercase() in setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
-    }
+    val isVideo = remember(mediaFile) { mediaFile.isVideoFile() }
+    val isImage = remember(mediaFile) { mediaFile.isImageFile() }
 
     Box(
         modifier = modifier.background(androidx.compose.ui.graphics.Color(0xFF10141C)),
