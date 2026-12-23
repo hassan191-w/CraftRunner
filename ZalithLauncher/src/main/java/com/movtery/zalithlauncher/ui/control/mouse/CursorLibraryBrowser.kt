@@ -2,6 +2,7 @@ package com.movtery.zalithlauncher.ui.control.mouse
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import com.movtery.zalithlauncher.ui.base.FullScreenAppCompatActivity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,11 @@ private data class CursorSetItem(val title: String, val slug: String, val author
 
 @Composable
 fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> Unit) {
+    val activity = LocalActivity.current as? FullScreenAppCompatActivity
+    DisposableEffect(activity) {
+        activity?.setSystemBarsVisibleForOverlay(true)
+        onDispose { activity?.setSystemBarsVisibleForOverlay(false) }
+    }
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<CursorSetItem>>(emptyList()) }
     var page by remember { mutableIntStateOf(0) }
