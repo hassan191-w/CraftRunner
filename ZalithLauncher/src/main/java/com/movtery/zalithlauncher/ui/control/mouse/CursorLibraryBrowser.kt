@@ -110,7 +110,8 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Search cursor packs") }
+                    label = { Text("Search cursor packs") },
+                    trailingIcon = { TextButton(enabled = !loading, onClick = { submittedQuery = query.trim(); scope.launch { loadPage(0) } }) { Text("Search") } }
                 )
                 Spacer(Modifier.height(8.dp))
                 if (loading) {
