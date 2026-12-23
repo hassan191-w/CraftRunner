@@ -45,7 +45,7 @@ import com.movtery.zalithlauncher.bridge.CursorShape
 import com.movtery.zalithlauncher.bridge.ZLBridgeStates
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
-import com.movtery.zalithlauncher.setting.enums.CursorTintPreset
+import com.movtery.zalithlauncher.setting.enums.CursorThemePreset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.BlendMode
@@ -323,7 +323,8 @@ fun MousePointer(
     val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile) {
         value = withContext(Dispatchers.IO) { mouseFile?.exists() == true }
     }
-    val defaultRes = when (cursorShape) {
+    val theme = AllSettings.cursorThemePreset.state
+    val defaultRes = if (cursorShape == CursorShape.Arrow) theme.arrowDrawable else when (cursorShape) {
         CursorShape.Arrow -> R.drawable.img_mouse_pointer_arrow
         CursorShape.IBeam -> R.drawable.img_mouse_pointer_ibeam
         CursorShape.Hand -> R.drawable.img_mouse_pointer_link
@@ -345,7 +346,7 @@ fun MousePointer(
         contentDescription = null,
         alignment = imageAlignment,
         contentScale = ContentScale.Fit,
-        colorFilter = AllSettings.cursorTintPreset.state.argb?.let { ColorFilter.tint(Color(it), BlendMode.SrcIn) },
+        colorFilter = if (cursorShape == CursorShape.Arrow) null else theme.tintArgb?.let { ColorFilter.tint(Color(it), BlendMode.SrcIn) },
         modifier = modifier.size(mouseSize)
     )
 }
