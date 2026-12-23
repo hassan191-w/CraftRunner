@@ -3,7 +3,10 @@ package com.movtery.zalithlauncher.ui.control.mouse
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.window.Dialog
@@ -39,7 +42,7 @@ private const val MAX_ZIP_BYTES = 30 * 1024 * 1024
 private const val MAX_ENTRY_BYTES = 5 * 1024 * 1024
 private const val MAX_TOTAL_BYTES = 50 * 1024 * 1024
 
-private data class CursorSetItem(val title: String, val slug: String, val author: String = "")
+private data class CursorSetItem(val title: String, val slug: String, val author: String = "", val previewUrl: String? = null)
 
 @Composable
 fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> Unit) {
@@ -127,8 +130,21 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                     items(items, key = { it.slug }) { item ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp)) {
-                                Text(item.title)
-                                if (item.author.isNotBlank()) Text("by ${item.author}")
+                                Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                if (item.previewUrl != null) {
+                                    val preview by produceState<Bitmap?>(initialValue = null, item.previewUrl) {
+                                        value = withContext(Dispatchers.IO) {
+                                            runCatching {
+                                                val bytes = readBytes(URL(item.previewUrl), 2 * 1024 * 1024)
+                                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                            }.getOrNull()
+                                        }
+                                    }
+                                    preview?.let { bitmap ->
+                                        Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Cursor preview", modifier = Modifier.fillMaxWidth().height(104.dp), contentScale = ContentScale.Fit)
+                                    }
+                                }
+                                if (item.author.isNotBlank()) Text("by " + item.author)
                                 Spacer(Modifier.height(4.dp))
                                 Button(
                                     enabled = downloading == null,
@@ -180,10 +196,17 @@ private fun fetchCursorSets(page: Int, search: String = ""): List<CursorSetItem>
         val title = anchorText.ifBlank {
             Regex("(?i)(?:alt|title)\\s*=\\s*['\\\"]([^'\\\"]+)").find(anchor)?.groupValues?.get(1)?.decodeHtml().orEmpty()
         }
+        val imageStart = anchor.indexOf("src=", ignoreCase = true)
+        val imageRef = if (imageStart >= 0) {
+            val quoteAt = imageStart + 4
+            val quote = anchor.getOrNull(quoteAt)
+            if (quote == '"' || quote == '\'') anchor.substring(quoteAt + 1).substringBefore(quote.toString()) else null
+        } else null
+        val previewUrl = imageRef?.let { runCatching { URL(URL(RW_BASE), it).toString() }.getOrNull() }
         val nearbyText = html.substring((match.range.last + 1).coerceAtMost(html.length), (match.range.last + 700).coerceAtMost(html.length))
             .replace(Regex("(?is)<[^>]+>"), " ").decodeHtml()
         if (slug.isBlank() || title.isBlank() || !seen.add(slug) || isBlockedCursorTitle("$title $nearbyText")) null
-        else CursorSetItem(title, slug)
+        else CursorSetItem(title, slug, previewUrl = previewUrl)
     }.toList()
 }
 
