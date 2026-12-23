@@ -336,7 +336,11 @@ fun MousePointer(
     }
 
     val model = remember(fileExists, triggerRefresh, cursorShape, theme, mouseFile?.lastModified()) {
-        if (fileExists && mouseFile != null) mouseFile else defaultRes
+        // Custom Mouse must prefer each downloaded role image, including the arrow,
+        // instead of falling back to the built-in Windows-style arrow drawable.
+        if ((theme == CursorThemePreset.CUSTOM || cursorShape != CursorShape.Arrow) &&
+            fileExists && mouseFile != null
+        ) mouseFile else defaultRes
     }
 
     val imageAlignment = if (centerIcon) Alignment.Center else Alignment.TopStart
