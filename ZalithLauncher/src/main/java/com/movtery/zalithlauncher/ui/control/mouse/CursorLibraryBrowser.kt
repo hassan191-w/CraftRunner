@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
@@ -286,3 +287,93 @@ private fun readBytes(url: URL, maxBytes: Int, redirectsLeft: Int = 4): ByteArra
 }
 
 private fun String.decodeHtml(): String = replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
+
+
+/**
+ * Imports a cursor image from a direct HTTPS image URL or a webpage exposing
+ * an Open Graph / Twitter preview image.
+ */
+fun downloadCursorImageFromUrl(urlText: String, target: File) {
+    val supplied = URL(urlText.trim())
+    require(supplied.protocol.equals("https", true)) { "Only HTTPS cursor sources are supported." }
+    val (pageBytes, contentType, finalUrl) = readExternalCursorSource(supplied)
+    val imageBytes = if (contentType.contains("text/html", true) || looksLikeHtml(pageBytes)) {
+        val html = pageBytes.toString(Charsets.UTF_8)
+        val metaTags = Regex("(?is)<meta\\b[^>]*>").findAll(html).map { it.value }
+        val imageRef = metaTags.firstNotNullOfOrNull { tag ->
+            val property = Regex("(?i)(?:property|name)\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(tag)?.groupValues?.get(1)
+            if (property.equals("og:image", true) || property.equals("twitter:image", true)) {
+                Regex("(?i)content\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]").find(tag)?.groupValues?.get(1)
+            } else null
+        } ?: error("This webpage does not provide a supported preview image.")
+        val imageUrl = URL(finalUrl, imageRef)
+        require(imageUrl.protocol.equals("https", true)) { "The preview image must use HTTPS." }
+        readExternalCursorSource(imageUrl).first
+    } else pageBytes
+
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
+    require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The selected URL did not return a valid image." }
+    require(bounds.outWidth <= 8192 && bounds.outHeight <= 8192) { "The cursor image dimensions are too large." }
+    val sample = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 2048)
+    val bitmap = BitmapFactory.decodeByteArray(
+        imageBytes, 0, imageBytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample }
+    ) ?: error("Could not decode the cursor image.")
+    try {
+        target.parentFile?.mkdirs()
+        target.outputStream().use { output ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Could not save the cursor image." }
+        }
+    } finally {
+        bitmap.recycle()
+    }
+}
+
+private fun looksLikeHtml(bytes: ByteArray): Boolean {
+    val prefix = bytes.take(256).toByteArray().toString(Charsets.UTF_8).trimStart().lowercase()
+    return prefix.startsWith("<!doctype html") || prefix.startsWith("<html") || prefix.startsWith("<head")
+}
+
+private fun readExternalCursorSource(
+    initialUrl: URL,
+    redirectsLeft: Int = 4
+): Triple<ByteArray, String, URL> {
+    require(initialUrl.protocol.equals("https", true)) { "Only HTTPS cursor sources are supported." }
+    val host = initialUrl.host.lowercase()
+    require(host.contains(".") && host != "localhost" && !host.endsWith(".local") &&
+        !host.startsWith("127.") && !host.startsWith("10.") && !host.startsWith("192.168.") &&
+        !host.startsWith("169.254.") && !host.startsWith("[::1]")) {
+        "Local or private network addresses are not allowed."
+    }
+    val connection = (initialUrl.openConnection() as HttpURLConnection).apply {
+        connectTimeout = 12000
+        readTimeout = 15000
+        instanceFollowRedirects = false
+        setRequestProperty("User-Agent", "CraftRunner-CursorImporter/1.0")
+    }
+    try {
+        val status = connection.responseCode
+        if (status in 300..399) {
+            require(redirectsLeft > 0) { "The cursor source redirected too many times." }
+            val location = connection.getHeaderField("Location") ?: error("Invalid redirect.")
+            val next = URL(initialUrl, location)
+            require(next.protocol.equals("https", true)) { "Redirects must use HTTPS." }
+            return readExternalCursorSource(next, redirectsLeft - 1)
+        }
+        require(status in 200..299) { "The cursor source returned HTTP $status." }
+        val output = ByteArrayOutputStream()
+        connection.inputStream.use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(output.size() + count <= 8 * 1024 * 1024) { "The cursor image or webpage is too large." }
+                output.write(buffer, 0, count)
+            }
+        }
+        return Triple(output.toByteArray(), connection.contentType.orEmpty(), initialUrl)
+    } finally {
+        connection.disconnect()
+    }
+}
