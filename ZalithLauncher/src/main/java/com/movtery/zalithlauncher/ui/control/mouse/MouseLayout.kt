@@ -335,7 +335,7 @@ fun MousePointer(
         CursorShape.NotAllowed -> R.drawable.img_mouse_pointer_not_allowed
     }
 
-    val model = remember(fileExists, triggerRefresh, cursorShape) {
+    val model = remember(fileExists, triggerRefresh, cursorShape, theme) {
         if (fileExists && mouseFile != null) mouseFile else defaultRes
     }
 
