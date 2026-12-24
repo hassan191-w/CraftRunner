@@ -31,6 +31,7 @@ import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.model
 import com.movtery.zalithlauncher.utils.file.MurmurHash2Incremental
 import com.movtery.zalithlauncher.utils.network.httpGetJson
 import com.movtery.zalithlauncher.utils.network.httpPostJson
+import com.movtery.zalithlauncher.utils.network.withRetry
 import io.ktor.http.Parameters
 import io.ktor.server.plugins.NotFoundException
 import kotlinx.coroutines.async
@@ -51,13 +52,20 @@ class CurseForgeSearcher(
         searchFilter: PlatformSearchFilter,
         platformClasses: PlatformClasses
     ): CurseForgeSearchResult {
-        return httpGetJson(
-            url = "$api/mods/search",
-            parameters = searchFilter.toCurseForgeRequest(
-                query = query,
-                platformClasses = platformClasses
-            ).toParameters()
-        )
+        return withRetry(
+            logTag = "MCIM CurseForge search",
+            maxRetries = 2,
+            initialDelay = 1500,
+            maxDelay = 4000
+        ) {
+            httpGetJson(
+                url = "$api/mods/search",
+                parameters = searchFilter.toCurseForgeRequest(
+                    query = query,
+                    platformClasses = platformClasses
+                ).toParameters()
+            )
+        }
     }
 
     override suspend fun getProject(projectID: String): CurseForgeProject {
