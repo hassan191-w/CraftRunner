@@ -416,7 +416,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
         hasGameFrame = false
         CallbackBridge.setGraphicOutputListener {
             withHandler { onGraphicOutput() }
-            runOnUiThread { hasGameFrame = true }
+            runOnUiThread {
+                hasGameFrame = true
+                LaunchTransitionActivity.finishIfShowing()
+            }
         }
 
         window?.apply {
@@ -566,8 +569,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
     override fun onPostResume() {
         super.onPostResume()
-        // The real game surface is now foregrounded; remove the temporary video activity.
-        LaunchTransitionActivity.finishIfShowing()
         lifecycleScope.launch {
             if (vmViewModel.isRunning) {
                 delay(50L.milliseconds)
@@ -816,15 +817,29 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
             // Draw the selected launcher media above the still-black game surface.
             // GameScreen content stays above it, so the waiting message remains visible.
-            if (!hasGameFrame && backgroundViewModel.isValid) {
+            if (!hasGameFrame) {
                 CompositionLocalProvider(
                     LocalBackgroundViewModel provides backgroundViewModel
                 ) {
-                    Background(
-                        viewModel = backgroundViewModel,
-                        modifier = Modifier.fillMaxSize(),
-                        allowVideo = true
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        if (backgroundViewModel.isValid) {
+                            Background(
+                                viewModel = backgroundViewModel,
+                                modifier = Modifier.fillMaxSize(),
+                                allowVideo = true
+                            )
+                        }
+                        androidx.compose.material3.Text(
+                            text = "Starting Minecraft…",
+                            color = Color.White,
+                            style = androidx.compose.material3.MaterialTheme.typography.titleLarge
+                        )
+                    }
                 }
             }
 
