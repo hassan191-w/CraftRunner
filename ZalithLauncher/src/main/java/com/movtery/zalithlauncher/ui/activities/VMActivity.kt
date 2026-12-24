@@ -801,7 +801,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                         }
                     } else {
                         TextureView(context).apply {
-                            isOpaque = true
+                            // Keep the game surface transparent until the renderer draws its first frame,
+                            // so the selected launcher video remains visible underneath it.
+                            isOpaque = false
                             alpha = 1.0f
 
                             surfaceTextureListener = this@VMActivity
