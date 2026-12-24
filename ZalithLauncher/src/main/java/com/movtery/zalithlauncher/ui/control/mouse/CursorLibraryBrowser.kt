@@ -295,8 +295,11 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
     extracted.forEach { (role, bitmap) ->
         val target = destinations[role] ?: return@forEach
         target.parentFile?.mkdirs()
-        target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val saved = target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
+        require(saved && target.isFile && target.length() > 0L) {
+            "Could not save the ${role} cursor."
+        }
         installed++
     }
     File(arrowPointerFile.parentFile, "cursor-${item.slug}.source.txt").writeText(
@@ -317,9 +320,9 @@ private fun cursorRole(name: String): String? {
         listOf("left_ptr", "arrow", "normal", "default", "pointer", "normal_select", "alternate", "working", "progress").any { n.contains(it) } -> "arrow"
         listOf("hand", "link", "pointing", "hyperlink", "link_select", "person_select", "help_select", "help", "handwriting").any { n.contains(it) } -> "hand"
         listOf("ibeam", "i_beam", "xterm", "text", "text_select").any { n.contains(it) } -> "ibeam"
-        listOf("crosshair", "precision", "tcross", "aim").any { n.contains(it) } -> "crosshair"
-        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side", "vertical", "vertical_resize").any { n.contains(it) } -> "resize_ns"
-        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side", "horizontal", "horizontal_resize").any { n.contains(it) } -> "resize_ew"
+        listOf("crosshair", "precision", "tcross", "aim", "cross").any { n.contains(it) } -> "crosshair"
+        listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side", "vertical", "vertical_resize", "vert", "dgn1").any { n.contains(it) } -> "resize_ns"
+        listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side", "horizontal", "horizontal_resize", "horz", "dgn2").any { n.contains(it) } -> "resize_ew"
         listOf("resize_all", "size_all", "move", "fleur", "all_scroll", "move_cursor", "diagonal").any { n.contains(it) } -> "resize_all"
         listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none", "unavailable", "unavaliable").any { n.contains(it) } -> "not_allowed"
         else -> null
