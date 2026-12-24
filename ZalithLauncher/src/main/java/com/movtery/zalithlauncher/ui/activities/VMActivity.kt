@@ -356,8 +356,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
     private val vmViewModel: VMViewModel by viewModels()
 
     private var applySizeToSurface: ((width: Int, height: Int) -> Unit)? = null
-    private val backgroundViewModel: BackgroundViewModel by viewModels()
-    private var hasGameFrame by mutableStateOf(false)
 
     private inline fun <T> withHandler(block: AbstractHandler.() -> T): T {
         return vmViewModel.session.handler.block()
@@ -407,20 +405,13 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     )
                 } else {
                     // Normal game exit: close only the game activity and reveal the existing launcher.
-                    LaunchTransitionActivity.finishIfShowing()
                     finish()
                 }
             }
         )
 
-        // Keep the selected launcher image/video visible until the game produces its first frame.
-        hasGameFrame = false
         CallbackBridge.setGraphicOutputListener {
             withHandler { onGraphicOutput() }
-            runOnUiThread {
-                hasGameFrame = true
-                LaunchTransitionActivity.finishIfShowing()
-            }
         }
 
         window?.apply {
@@ -815,29 +806,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     }
                 }
             )
-
-            // Draw the selected launcher media above the still-black game surface.
-            // GameScreen content stays above it, so the waiting message remains visible.
-            if (!hasGameFrame) {
-                CompositionLocalProvider(
-                    LocalBackgroundViewModel provides backgroundViewModel
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) {
-                        if (backgroundViewModel.isValid) {
-                            Background(
-                                viewModel = backgroundViewModel,
-                                modifier = Modifier.fillMaxSize(),
-                                allowVideo = true
-                            )
-                        }
-                    }
-                }
-            }
 
             content()
         }
