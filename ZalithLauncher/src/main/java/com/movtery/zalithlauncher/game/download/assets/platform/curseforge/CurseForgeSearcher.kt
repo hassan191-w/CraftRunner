@@ -27,6 +27,7 @@ import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.model
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.CurseForgeProject
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.CurseForgeVersion
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.CurseForgeVersions
+import com.movtery.zalithlauncher.path.MCIM_CLIENT
 import com.movtery.zalithlauncher.game.download.assets.platform.curseforge.models.isApproved
 import com.movtery.zalithlauncher.utils.file.MurmurHash2Incremental
 import com.movtery.zalithlauncher.utils.network.httpGetJson
@@ -63,7 +64,8 @@ class CurseForgeSearcher(
                 parameters = searchFilter.toCurseForgeRequest(
                     query = query,
                     platformClasses = platformClasses
-                ).toParameters()
+                ).toParameters(),
+                client = MCIM_CLIENT
             )
         }
     }
