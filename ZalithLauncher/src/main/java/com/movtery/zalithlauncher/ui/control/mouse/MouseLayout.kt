@@ -45,10 +45,6 @@ import com.movtery.zalithlauncher.bridge.CursorShape
 import com.movtery.zalithlauncher.bridge.ZLBridgeStates
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
-import com.movtery.zalithlauncher.setting.enums.CursorThemePreset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.BlendMode
 import com.movtery.zalithlauncher.setting.enums.MouseControlMode
 import com.movtery.zalithlauncher.utils.device.PhysicalMouseChecker
 import com.movtery.zalithlauncher.utils.file.child
@@ -320,11 +316,10 @@ fun MousePointer(
     triggerRefresh: Any? = null,
     crossfade: Boolean = false
 ) {
-    val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile, mouseFile?.lastModified()) {
+    val fileExists by produceState(initialValue = false, triggerRefresh, mouseFile) {
         value = withContext(Dispatchers.IO) { mouseFile?.exists() == true }
     }
-    val theme = AllSettings.cursorThemePreset.state
-    val defaultRes = if (cursorShape == CursorShape.Arrow) theme.arrowDrawable else when (cursorShape) {
+    val defaultRes = when (cursorShape) {
         CursorShape.Arrow -> R.drawable.img_mouse_pointer_arrow
         CursorShape.IBeam -> R.drawable.img_mouse_pointer_ibeam
         CursorShape.Hand -> R.drawable.img_mouse_pointer_link
@@ -335,12 +330,8 @@ fun MousePointer(
         CursorShape.NotAllowed -> R.drawable.img_mouse_pointer_not_allowed
     }
 
-    val model = remember(fileExists, triggerRefresh, cursorShape, theme, mouseFile?.lastModified()) {
-        // Custom Mouse must prefer each downloaded role image, including the arrow,
-        // instead of falling back to the built-in Windows-style arrow drawable.
-        if ((theme == CursorThemePreset.CUSTOM || cursorShape != CursorShape.Arrow) &&
-            fileExists && mouseFile != null
-        ) mouseFile else defaultRes
+    val model = remember(fileExists, triggerRefresh, cursorShape) {
+        if (fileExists && mouseFile != null) mouseFile else defaultRes
     }
 
     val imageAlignment = if (centerIcon) Alignment.Center else Alignment.TopStart
@@ -350,7 +341,6 @@ fun MousePointer(
         contentDescription = null,
         alignment = imageAlignment,
         contentScale = ContentScale.Fit,
-        colorFilter = if (cursorShape == CursorShape.Arrow) null else theme.tintArgb?.let { ColorFilter.tint(Color(it), BlendMode.SrcIn) },
         modifier = modifier.size(mouseSize)
     )
 }
