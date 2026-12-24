@@ -355,6 +355,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
     private val vmViewModel: VMViewModel by viewModels()
 
+    // Reuse the launcher's selected image/video while the game surface is still black.
+    private val backgroundViewModel: BackgroundViewModel by viewModels()
+    private var hasGameFrame by mutableStateOf(false)
+
     private var applySizeToSurface: ((width: Int, height: Int) -> Unit)? = null
 
     private inline fun <T> withHandler(block: AbstractHandler.() -> T): T {
@@ -410,8 +414,12 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
             }
         )
 
+        hasGameFrame = false
         CallbackBridge.setGraphicOutputListener {
             withHandler { onGraphicOutput() }
+            runOnUiThread {
+                hasGameFrame = true
+            }
         }
 
         window?.apply {
@@ -806,6 +814,20 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     }
                 }
             )
+
+            // Replace only the initial black game surface with the user's selected media.
+            // No label, splash UI, or separate transition activity is shown.
+            if (!hasGameFrame) {
+                CompositionLocalProvider(
+                    LocalBackgroundViewModel provides backgroundViewModel
+                ) {
+                    Background(
+                        viewModel = backgroundViewModel,
+                        modifier = Modifier.fillMaxSize(),
+                        allowVideo = true
+                    )
+                }
+            }
 
             content()
         }
