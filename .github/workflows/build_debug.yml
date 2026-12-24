@@ -29,6 +29,8 @@ jobs:
           add-job-summary: "on-failure"
 
       - name: Build Release APK for ${{ matrix.arch }}
+        env:
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
           chmod +x gradlew
           ./gradlew ZalithLauncher:assembleRelease -Darch=${{ matrix.arch }}
