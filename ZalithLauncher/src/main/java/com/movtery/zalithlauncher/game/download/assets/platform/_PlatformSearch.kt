@@ -110,16 +110,10 @@ suspend fun <E: AbstractPlatformSearcher, T> mirroredPlatformSearcher(
 fun mirroredCurseForgeSource(
     enabledMirror: Boolean = true
 ): List<CurseForgeSearcher> {
-    val source = AllSettings.assetSearchSource.getValue()
-    val mirrorSource = mirrorCurseForgeSearcher.takeIf { enabledMirror }
-    return when (source) {
-        MirrorSourceType.OFFICIAL_FIRST ->
-            listOfNotNull(curseForgeSearcher, mirrorSource)
-        MirrorSourceType.MIRROR_FIRST ->
-            listOfNotNull(mirrorSource, curseForgeSearcher)
-    }
+    // CurseForge official API requires a private API key. Use the keyless
+    // MCIM endpoint as the primary and only metadata source.
+    return if (enabledMirror) listOf(mirrorCurseForgeSearcher) else emptyList()
 }
-
 /**
  * 镜像源只能在中国地区使用
  */
