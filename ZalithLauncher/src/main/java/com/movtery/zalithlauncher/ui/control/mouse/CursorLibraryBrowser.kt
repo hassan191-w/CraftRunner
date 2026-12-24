@@ -37,13 +37,20 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.ZipInputStream
 
-private const val RW_BASE = "https://www.rw-designer.com"
+private const val CURSOR_PAGE_SIZE = 12
 private const val MAX_ZIP_BYTES = 30 * 1024 * 1024
 private const val MAX_ENTRY_BYTES = 5 * 1024 * 1024
 private const val MAX_TOTAL_BYTES = 50 * 1024 * 1024
 private const val CURSOR_IO_BUFFER_BYTES = 64 * 1024
 
-private data class CursorSetItem(val title: String, val slug: String, val author: String = "", val previewUrl: String? = null)
+private data class CursorSetItem(
+    val title: String,
+    val slug: String,
+    val author: String,
+    val previewUrl: String,
+    val downloadUrl: String,
+    val sourceUrl: String
+)
 
 @Composable
 fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> Unit) {
@@ -187,29 +194,48 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
 }
 
 private fun fetchCursorSets(page: Int, search: String = ""): List<CursorSetItem> {
-    val target = if (search.isBlank()) URL(RW_BASE + "/cursor-library/set-" + (page * 40)) else URL(RW_BASE + "/cursor-library?search=" + java.net.URLEncoder.encode(search, "UTF-8"))
-    val html = readText(target)
-    val pattern = Regex("(?is)<a\\b[^>]*href=[\\\"'](/cursor-set/([^\\\"'/?#]+))[^\\\"']*[\\\"'][^>]*>(.*?)</a>")
-    val seen = mutableSetOf<String>()
-    return pattern.findAll(html).mapNotNull { match ->
-        val slug = match.groupValues[2]
-        val anchor = match.value
-        val anchorText = match.groupValues[3].replace(Regex("(?is)<[^>]+>"), " ").decodeHtml().trim().replace(Regex("\\s+"), " ")
-        val title = anchorText.ifBlank {
-            Regex("(?i)(?:alt|title)\\s*=\\s*['\\\"]([^'\\\"]+)").find(anchor)?.groupValues?.get(1)?.decodeHtml().orEmpty()
-        }
-        val imageStart = anchor.indexOf("src=", ignoreCase = true)
-        val imageRef = if (imageStart >= 0) {
-            val quoteAt = imageStart + 4
-            val quote = anchor.getOrNull(quoteAt)
-            if (quote == '"' || quote == '\'') anchor.substring(quoteAt + 1).substringBefore(quote.toString()) else null
-        } else null
-        val previewUrl = imageRef?.let { runCatching { URL(URL(RW_BASE), it).toString() }.getOrNull() }
-        val nearbyText = html.substring((match.range.last + 1).coerceAtMost(html.length), (match.range.last + 700).coerceAtMost(html.length))
-            .replace(Regex("(?is)<[^>]+>"), " ").decodeHtml()
-        if (slug.isBlank() || title.isBlank() || !seen.add(slug) || isBlockedCursorTitle("$title $nearbyText")) null
-        else CursorSetItem(title, slug, previewUrl = previewUrl)
-    }.toList()
+    // Curated GitHub releases replace the old scraped download page.
+    // Each entry has a direct ZIP asset and a real preview image.
+    val catalog = listOf(
+        CursorSetItem(
+            title = "Material Bibata Dark",
+            slug = "bibata-material-dark",
+            author = "Material Bibata",
+            previewUrl = "https://raw.githubusercontent.com/SakibShahariar/material-bibata-cursor/master/docs/baselines/Noir/left_ptr/reference-256.png",
+            downloadUrl = "https://github.com/SakibShahariar/material-bibata-cursor/releases/download/v1.6.0/bibata-material-dark-v1.6.0-win.zip",
+            sourceUrl = "https://github.com/SakibShahariar/material-bibata-cursor"
+        ),
+        CursorSetItem(
+            title = "Material Bibata Light",
+            slug = "bibata-material-light",
+            author = "Material Bibata",
+            previewUrl = "https://raw.githubusercontent.com/SakibShahariar/material-bibata-cursor/master/docs/baselines/Peach-Light/left_ptr/reference-256.png",
+            downloadUrl = "https://github.com/SakibShahariar/material-bibata-cursor/releases/download/v1.6.0/bibata-material-light-v1.6.0-win.zip",
+            sourceUrl = "https://github.com/SakibShahariar/material-bibata-cursor"
+        ),
+        CursorSetItem(
+            title = "Material Dark Cursors",
+            slug = "material-dark-cursors",
+            author = "WoodPig4869",
+            previewUrl = "https://raw.githubusercontent.com/WoodPig4869/material-dark-cursors/main/preview.png",
+            downloadUrl = "https://github.com/WoodPig4869/material-dark-cursors/archive/refs/heads/main.zip",
+            sourceUrl = "https://github.com/WoodPig4869/material-dark-cursors"
+        ),
+        CursorSetItem(
+            title = "Sleepy Calico Animated",
+            slug = "nemunemu-calico-cursor",
+            author = "Sunwood-ai-labs",
+            previewUrl = "https://raw.githubusercontent.com/Sunwood-ai-labs/nemunemu-calico-cursor/main/assets/preview/hotspot-guide.png",
+            downloadUrl = "https://github.com/Sunwood-ai-labs/nemunemu-calico-cursor/releases/download/v3.0.0/nemunemu-calico-cursor-v3.0.0.zip",
+            sourceUrl = "https://github.com/Sunwood-ai-labs/nemunemu-calico-cursor"
+        )
+    )
+    val filtered = catalog.filter {
+        search.isBlank() || it.title.contains(search.trim(), ignoreCase = true) ||
+            it.author.contains(search.trim(), ignoreCase = true)
+    }
+    val start = (page * CURSOR_PAGE_SIZE).coerceAtMost(filtered.size)
+    return filtered.drop(start).take(CURSOR_PAGE_SIZE)
 }
 
 private fun isBlockedCursorTitle(title: String): Boolean {
@@ -219,7 +245,7 @@ private fun isBlockedCursorTitle(title: String): Boolean {
 }
 
 private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
-    val zipBytes = readBytes(URL("$RW_BASE/cursor-downloadset/${item.slug}.zip"), MAX_ZIP_BYTES)
+    val zipBytes = readBytes(URL(item.downloadUrl), MAX_ZIP_BYTES)
     val extracted = linkedMapOf<String, Bitmap>()
     val unclassified = mutableListOf<Bitmap>()
     var total = 0
@@ -228,7 +254,7 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
         while (true) {
             val entry = zip.nextEntry ?: break
             entryCount++
-            require(entryCount <= 160) { "This cursor pack contains too many files." }
+            require(entryCount <= 4096) { "This cursor pack contains too many files." }
             if (!entry.isDirectory && (entry.name.endsWith(".cur", true) || entry.name.endsWith(".ani", true))) {
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(CURSOR_IO_BUFFER_BYTES)
@@ -273,8 +299,8 @@ private fun downloadAndInstallCursorSet(item: CursorSetItem): Int {
         bitmap.recycle()
         installed++
     }
-    File(arrowPointerFile.parentFile, "realworld-${item.slug}.source.txt").writeText(
-        "Source: $RW_BASE/cursor-set/${item.slug}\nPack: ${item.title}\n"
+    File(arrowPointerFile.parentFile, "cursor-${item.slug}.source.txt").writeText(
+        "Source: ${item.sourceUrl}\nPack: ${item.title}\n"
     )
     require(installed > 0) { "No supported cursor roles were found in this pack." }
     return installed
@@ -295,7 +321,7 @@ private fun cursorRole(name: String): String? {
         listOf("resize_ns", "size_ns", "sb_v_double_arrow", "updown", "top_side", "bottom_side", "vertical", "vertical_resize").any { n.contains(it) } -> "resize_ns"
         listOf("resize_ew", "size_we", "sb_h_double_arrow", "leftright", "left_side", "right_side", "horizontal", "horizontal_resize").any { n.contains(it) } -> "resize_ew"
         listOf("resize_all", "size_all", "move", "fleur", "all_scroll", "move_cursor", "diagonal").any { n.contains(it) } -> "resize_all"
-        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none", "unavailable", "unavaliable", "busy").any { n.contains(it) } -> "not_allowed"
+        listOf("not_allowed", "no_drop", "crossed_circle", "forbidden", "dnd_none", "unavailable", "unavaliable").any { n.contains(it) } -> "not_allowed"
         else -> null
     }
 }
