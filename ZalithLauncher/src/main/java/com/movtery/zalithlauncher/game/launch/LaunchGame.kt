@@ -43,8 +43,6 @@ import com.movtery.zalithlauncher.game.version.mod.AllModReader
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.AndroidStringText
 import com.movtery.zalithlauncher.ui.activities.runGame
-import com.movtery.zalithlauncher.ui.activities.LaunchTransitionActivity
-import android.content.Intent
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.utils.GSON
 import com.movtery.zalithlauncher.utils.file.readText
@@ -77,17 +75,6 @@ object LaunchGame {
         val account = AccountsManager.currentAccountFlow.value ?: return
         isLaunching = true
 
-        // Show the game-shaped video screen before login and asset verification.
-        runCatching {
-            context.startActivity(Intent(context, LaunchTransitionActivity::class.java))
-        }.onFailure { error ->
-            Logger.warning(TAG, "Unable to show launch transition screen.", error)
-        }
-        val launchSubmitError: (ErrorViewModel.ThrowableMessage) -> Unit = { message ->
-            LaunchTransitionActivity.finishIfShowing()
-            submitError(message)
-        }
-
         //检查是否联网，根据这个条件决定是否登录账号
         //以及，没有联网时，让微软账号、外置账号作为离线账号登录
         val hasNetwork = isNetworkAvailable(context)
@@ -98,7 +85,7 @@ object LaunchGame {
             account = account,
             exitActivity = exitActivity,
             waitForVulkanChecker = waitForVulkanChecker,
-            submitError = launchSubmitError
+            submitError = submitError
         )
         fun startDownloadTask() {
             TaskSystem.submitTask(downloadTask) { isLaunching = false }
