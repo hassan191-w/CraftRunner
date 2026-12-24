@@ -835,11 +835,6 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                                 allowVideo = true
                             )
                         }
-                        androidx.compose.material3.Text(
-                            text = "Starting Minecraft…",
-                            color = Color.White,
-                            style = androidx.compose.material3.MaterialTheme.typography.titleLarge
-                        )
                     }
                 }
             }
