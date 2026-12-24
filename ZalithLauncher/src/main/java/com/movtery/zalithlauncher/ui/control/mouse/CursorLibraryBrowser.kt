@@ -111,7 +111,7 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                     TextButton(onClick = onDismiss) { Text("Close") }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Browse curated cursor packs, preview them, and install supported pointer roles.")
+                Text("Browse curated cursor packs, preview them, and install supported pointer roles. Animated source cursors are currently applied as a static first frame.")
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = query,
@@ -201,7 +201,7 @@ private fun fetchCursorSets(page: Int, search: String = ""): List<CursorSetItem>
             title = "Material Bibata Dark",
             slug = "bibata-material-dark",
             author = "Material Bibata",
-            previewUrl = "https://raw.githubusercontent.com/SakibShahariar/material-bibata-cursor/master/docs/baselines/Noir/left_ptr/reference-256.png",
+            previewUrl = "https://raw.githubusercontent.com/SakibShahariar/material-bibata-cursor/master/docs/baselines/Peach/left_ptr/reference-256.png",
             downloadUrl = "https://github.com/SakibShahariar/material-bibata-cursor/releases/download/v1.6.0/bibata-material-dark-v1.6.0-win.zip",
             sourceUrl = "https://github.com/SakibShahariar/material-bibata-cursor"
         ),
@@ -222,7 +222,7 @@ private fun fetchCursorSets(page: Int, search: String = ""): List<CursorSetItem>
             sourceUrl = "https://github.com/WoodPig4869/material-dark-cursors"
         ),
         CursorSetItem(
-            title = "Sleepy Calico Animated",
+            title = "Sleepy Calico Cursor Set",
             slug = "nemunemu-calico-cursor",
             author = "Sunwood-ai-labs",
             previewUrl = "https://raw.githubusercontent.com/Sunwood-ai-labs/nemunemu-calico-cursor/main/assets/preview/hotspot-guide.png",
