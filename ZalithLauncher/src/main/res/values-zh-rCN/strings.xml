@@ -1518,7 +1518,7 @@
     <string name="vibrate_kind_tick">滴答</string>
     <string name="festivals_new_year">新年快乐！</string>
     <string name="festivals_april_fools">愚人节快乐！</string>
-    <string name="festivals_christmas">圣诞节快乐！</string>
+
     <!-- Custom Cape Upload -->
     <string name="account_change_cape_upload">更换披风</string>
     <string name="account_change_cape_reset">重置披风</string>

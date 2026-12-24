@@ -76,6 +76,14 @@ This project is licensed under the **[GPL-3.0 license](LICENSE)**, inherited fro
 
 This project inherits all dependencies from Zalith Launcher 2. Please refer to the original project's [README](https://github.com/ZalithLauncher/ZalithLauncher2/blob/main/README.md) for the complete list of open source libraries and their licenses.
 
+## 👥 Contributors and AI Assistance
+
+- **Hassan Zahran and project maintainers** — project direction, testing, and repository maintenance.
+- **ChatGPT (OpenAI)** — AI-assisted development support, code review, troubleshooting, and implementation assistance. ChatGPT is an AI assistant attribution, not a GitHub account or an independently verified human contributor.
+- **Zalith Launcher 2 and upstream contributors** — original launcher foundation and upstream work.
+
+See [CONTRIBUTORS.md](./CONTRIBUTORS.md) for attribution details.
+
 ## 🤝 Contributing
 
 This is a community fork. Before contributing:

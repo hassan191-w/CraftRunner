@@ -1532,7 +1532,9 @@
     <string name="vibrate_kind_tick">Tick</string>
     <string name="festivals_new_year">Happy New Year!</string>
     <string name="festivals_april_fools">Happy April Fools\' Day!</string>
-    <string name="festivals_christmas">Merry Christmas!</string>
+    <string name="festivals_ramadan">Ramadan Mubarak!</string>
+    <string name="festivals_eid_fitr">Eid al-Fitr Mubarak!</string>
+    <string name="festivals_eid_adha">Eid al-Adha Mubarak!</string>
     <!-- Custom Cape Upload -->
     <string name="account_change_cape_upload">Upload Cape from Gallery</string>
     <string name="account_change_cape_reset">Reset Cape</string>

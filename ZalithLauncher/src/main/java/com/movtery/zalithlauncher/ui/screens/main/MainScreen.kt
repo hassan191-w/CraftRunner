@@ -78,6 +78,8 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.game.launch.LaunchGame
+import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.game.youtube.YouTubeScreen
 import com.movtery.zalithlauncher.path.URL_ORIGINAL_PROJECT
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -268,6 +270,7 @@ fun MainScreen(
                 ) {
                     changeTasksExpandedState()
                 }
+
             }
         }
     }

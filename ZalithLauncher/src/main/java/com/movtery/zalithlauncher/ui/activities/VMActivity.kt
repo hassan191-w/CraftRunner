@@ -38,12 +38,14 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +62,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CompletableDeferred
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.jakewharton.processphoenix.ProcessPhoenix
 import com.movtery.inputmap.keycodes.LwjglGlfwKeycode
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.bridge.CURSOR_DISABLED
@@ -99,6 +100,7 @@ import com.movtery.zalithlauncher.ui.control.input.HidableInputLayout
 import com.movtery.zalithlauncher.ui.control.input.TextInputMode
 import com.movtery.zalithlauncher.ui.screens.game.elements.OpenFolderLayer
 import com.movtery.zalithlauncher.ui.screens.game.elements.OpenFolderOperation
+import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
 import com.movtery.zalithlauncher.utils.device.PhysicalMouseChecker
 import com.movtery.zalithlauncher.utils.getDisplayFriendlyRes
@@ -106,6 +108,8 @@ import com.movtery.zalithlauncher.utils.getParcelableSafely
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.GamepadViewModel
+import com.movtery.zalithlauncher.viewmodel.BackgroundViewModel
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
@@ -351,6 +355,10 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
 
     private val vmViewModel: VMViewModel by viewModels()
 
+    // Reuse the launcher's selected image/video while the game surface is still black.
+    private val backgroundViewModel: BackgroundViewModel by viewModels()
+    private var hasGameFrame by mutableStateOf(false)
+
     private var applySizeToSurface: ((width: Int, height: Int) -> Unit)? = null
 
     private inline fun <T> withHandler(block: AbstractHandler.() -> T): T {
@@ -400,15 +408,18 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                         renderer = AllSettings.renderer.getValue()
                     )
                 } else {
-                    //重启启动器
-                    ProcessPhoenix.triggerRebirth(this@VMActivity)
+                    // Normal game exit: close only the game activity and reveal the existing launcher.
+                    finish()
                 }
             }
         )
 
-        //设置画面渲染输出回调
+        hasGameFrame = false
         CallbackBridge.setGraphicOutputListener {
             withHandler { onGraphicOutput() }
+            runOnUiThread {
+                hasGameFrame = true
+            }
         }
 
         window?.apply {
@@ -790,7 +801,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                         }
                     } else {
                         TextureView(context).apply {
-                            isOpaque = true
+                            // Keep the game surface transparent until the renderer draws its first frame,
+                            // so the selected launcher video remains visible underneath it.
+                            isOpaque = false
                             alpha = 1.0f
 
                             surfaceTextureListener = this@VMActivity
@@ -803,6 +816,20 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     }
                 }
             )
+
+            // Replace only the initial black game surface with the user's selected media.
+            // No label, splash UI, or separate transition activity is shown.
+            if (!hasGameFrame) {
+                CompositionLocalProvider(
+                    LocalBackgroundViewModel provides backgroundViewModel
+                ) {
+                    Background(
+                        viewModel = backgroundViewModel,
+                        modifier = Modifier.fillMaxSize(),
+                        allowVideo = true
+                    )
+                }
+            }
 
             content()
         }

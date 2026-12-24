@@ -528,5 +528,8 @@
     <string name="files_delete_file">…هل أنت متأكد من رغبتك في حذف %s؟</string>
 <string name="my_videos">فيديوهاتي</string>
 <string name="my_videos_empty">لا توجد فيديوهات حالياً</string>
+    <string name="festivals_ramadan">رمضان كريم</string>
+    <string name="festivals_eid_fitr">عيد فطر مبارك</string>
+    <string name="festivals_eid_adha">عيد أضحى مبارك</string>
 </resources>
 
