@@ -13,6 +13,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,8 +28,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import java.lang.ref.WeakReference
 
 /**
- * Full-screen, media-only transition shown immediately after Launch is pressed.
- * The actual game activity replaces it as soon as verification/download completes.
+ * Full-screen launch transition shown immediately after Launch is pressed.
+ * It remains visible until the game renderer produces its first frame.
  */
 class LaunchTransitionActivity : BaseAppCompatActivity() {
     private val backgroundViewModel: BackgroundViewModel by viewModels()
@@ -47,12 +50,18 @@ class LaunchTransitionActivity : BaseAppCompatActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black)
+                            .background(Color.Black),
+                        contentAlignment = Alignment.Center
                     ) {
                         Background(
                             viewModel = backgroundViewModel,
                             modifier = Modifier.fillMaxSize(),
                             allowVideo = true
+                        )
+                        Text(
+                            text = "Starting Minecraft…",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
                         )
                     }
                 }
