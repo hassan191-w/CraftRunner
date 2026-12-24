@@ -24,66 +24,53 @@ import com.movtery.zalithlauncher.utils.isChinaMainland
 
 private const val ROOT = "https://mod.mcimirror.top"
 
-private val REPLACE_MIRROR_HOLDERS = listOf(
-    //CurseForge
-    "https://edge.forgecdn.net",
-    //Modrinth
-    "https://cdn.modrinth.com"
-)
+private const val CURSEFORGE_CDN = "https://edge.forgecdn.net"
+private const val MODRINTH_CDN = "https://cdn.modrinth.com"
 
 /**
- * 根据是否为中国地区决定，是否启用 MCIM 镜像源，若启用，则会根据优先级，生成链接集合
+ * MCIM supports CurseForge as a keyless fallback globally.
+ * Modrinth mirroring remains limited to the existing China-region behavior.
+ */
+private fun String.toMCIMMirrorUrlOrNull(): String? {
+    val origin = when {
+        startsWith(CURSEFORGE_CDN) -> CURSEFORGE_CDN
+        isChinaMainland() && startsWith(MODRINTH_CDN) -> MODRINTH_CDN
+        else -> return null
+    }
+    return replaceFirst(origin, ROOT)
+}
+
+/**
+ * Build download URL candidates in the configured official/mirror priority.
+ * CurseForge CDN URLs can use MCIM in every region; Modrinth keeps its existing
+ * China-region-only mirror policy.
  */
 fun String.mapMCIMMirrorUrls(): List<String> {
-    return if (isChinaMainland()) {
-        val mirroredUrl = REPLACE_MIRROR_HOLDERS.find { key ->
-            this.startsWith(key)
-        }?.let { origin ->
-            this.replaceFirst(origin, ROOT)
-        }
-
-        val source = AllSettings.assetDownloadSource.getValue()
-        when (source) {
-            MirrorSourceType.OFFICIAL_FIRST ->
-                listOfNotNull(this, mirroredUrl)
-            MirrorSourceType.MIRROR_FIRST ->
-                listOfNotNull(mirroredUrl, this)
-        }
-    } else {
-        listOf(this)
+    val mirroredUrl = toMCIMMirrorUrlOrNull() ?: return listOf(this)
+    return when (AllSettings.assetDownloadSource.getValue()) {
+        MirrorSourceType.OFFICIAL_FIRST -> listOf(this, mirroredUrl)
+        MirrorSourceType.MIRROR_FIRST -> listOf(mirroredUrl, this)
     }
 }
 
 /**
- * 根据是否为中国地区决定，是否启用 MCIM 镜像源，若启用，则会根据优先级，生成链接集合
- *
- * 特殊：本身就已经是多链接的形式了，这个函数要做的事情：
- * 将检查数组内是否有可以被替换的链接，如果有，则生成镜像链接，根据优先级，穿插到列表前/后
+ * Apply the same URL priority to a list of candidate download URLs.
  */
 fun Array<String>.mapMCIMMirrorUrls(): List<String> {
-    if (isChinaMainland()) {
-        val sources = mapNotNull { url ->
-            REPLACE_MIRROR_HOLDERS.find { key ->
-                url.startsWith(key)
-            }?.let { origin ->
-                url.replaceFirst(origin, ROOT)
+    val sources = mapNotNull { it.toMCIMMirrorUrlOrNull() }
+    if (sources.isEmpty()) return toList()
+
+    return buildList {
+        when (AllSettings.assetDownloadSource.getValue()) {
+            MirrorSourceType.OFFICIAL_FIRST -> {
+                addAll(this@mapMCIMMirrorUrls)
+                addAll(sources)
             }
-        }
-        if (sources.isNotEmpty()) {
-            val source = AllSettings.assetDownloadSource.getValue()
-            return buildList {
-                when (source) {
-                    MirrorSourceType.OFFICIAL_FIRST -> {
-                        addAll(this@mapMCIMMirrorUrls)
-                        addAll(sources)
-                    }
-                    MirrorSourceType.MIRROR_FIRST -> {
-                        addAll(sources)
-                        addAll(this@mapMCIMMirrorUrls)
-                    }
-                }
+            MirrorSourceType.MIRROR_FIRST -> {
+                addAll(sources)
+                addAll(this@mapMCIMMirrorUrls)
             }
         }
     }
-    return toList()
+}
 }
