@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.utils.network
 
 import com.movtery.zalithlauncher.path.GLOBAL_CLIENT
+import io.ktor.client.HttpClient
 import com.movtery.zalithlauncher.path.GLOBAL_JSON
 import com.movtery.zalithlauncher.utils.logging.Logger
 import io.ktor.client.call.body
@@ -95,9 +96,10 @@ suspend inline fun <reified T> httpGetJson(
     url: String,
     headers: List<Pair<String, Any?>>? = null,
     parameters: Parameters? = null,
-    context: CoroutineContext = Dispatchers.IO
+    context: CoroutineContext = Dispatchers.IO,
+    client: HttpClient = GLOBAL_CLIENT
 ): T = withContext(context) {
-    GLOBAL_CLIENT.get(url) {
+    client.get(url) {
         headers?.takeIf { it.isNotEmpty() }?.forEach { (k, v) -> header(k, v) }
         parameters?.let { value ->
             url {
