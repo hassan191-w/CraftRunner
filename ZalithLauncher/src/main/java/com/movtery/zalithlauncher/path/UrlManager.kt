@@ -113,6 +113,31 @@ val GLOBAL_JSON = Json {
     coerceInputValues = true
 }
 
+
+// Dedicated client for the public MCIM mirror. Its requests can be slower than
+// ordinary API calls, so give them a longer connection/read/overall timeout
+// without slowing down every other launcher request.
+val MCIM_CLIENT = HttpClient(OkHttp) {
+    install(HttpTimeout) {
+        requestTimeoutMillis = TimeUnit.SECONDS.toMillis(90L)
+    }
+    install(ContentNegotiation) {
+        json(GLOBAL_JSON)
+    }
+    expectSuccess = true
+    defaultRequest {
+        header(HttpHeaders.UserAgent, URL_USER_AGENT)
+    }
+    engine {
+        preconfigured = createOkHttpClientBuilder {
+            it.protocols(listOf(Protocol.HTTP_1_1))
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(75, TimeUnit.SECONDS)
+                .callTimeout(90, TimeUnit.SECONDS)
+        }.build()
+    }
+}
+
 val GLOBAL_CLIENT = HttpClient(OkHttp) {
     install(HttpTimeout) {
         requestTimeoutMillis = TIME_OUT
