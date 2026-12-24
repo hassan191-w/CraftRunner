@@ -271,27 +271,6 @@ fun MainScreen(
                     changeTasksExpandedState()
                 }
 
-                if (LaunchGame.isLaunching) {
-                    val backgroundViewModel = LocalBackgroundViewModel.current
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                    ) {
-                        if (backgroundViewModel?.isValid == true) {
-                            Background(
-                                viewModel = backgroundViewModel,
-                                modifier = Modifier.fillMaxSize(),
-                                allowVideo = true
-                            )
-                        } else {
-                            Surface(
-                                modifier = Modifier.fillMaxSize(),
-                                color = Color.Black
-                            ) {}
-                        }
-
-                    }
-                }
             }
         }
     }
