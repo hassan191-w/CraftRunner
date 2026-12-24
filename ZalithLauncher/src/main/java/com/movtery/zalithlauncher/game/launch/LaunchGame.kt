@@ -95,7 +95,7 @@ object LaunchGame {
             context = context,
             hasNetwork = hasNetwork,
             account = account,
-            submitError = launchSubmitError
+            submitError = submitError
         ) {
             startDownloadTask()
         }
