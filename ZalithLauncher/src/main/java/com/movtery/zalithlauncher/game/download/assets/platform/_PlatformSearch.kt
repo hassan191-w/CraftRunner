@@ -104,16 +104,21 @@ suspend fun <E: AbstractPlatformSearcher, T> mirroredPlatformSearcher(
 }
 
 /**
- * CurseForge 的 MCIM 镜像不需要官方 API Key。
- * 在所有地区保留镜像回退，避免官方 API 无法访问时搜索和版本查询完全失败。
+ * 镜像源只能在中国地区使用
  */
 fun mirroredCurseForgeSource(
-    enabledMirror: Boolean = true
+    enabledMirror: Boolean = isChinaMainland()
 ): List<CurseForgeSearcher> {
-    // CurseForge official API requires a private API key. Use the keyless
-    // MCIM endpoint as the primary and only metadata source.
-    return if (enabledMirror) listOf(mirrorCurseForgeSearcher) else emptyList()
+    val source = AllSettings.assetSearchSource.getValue()
+    val mirrorSource = mirrorCurseForgeSearcher.takeIf { enabledMirror }
+    return when (source) {
+        MirrorSourceType.OFFICIAL_FIRST ->
+            listOfNotNull(curseForgeSearcher, mirrorSource)
+        MirrorSourceType.MIRROR_FIRST ->
+            listOfNotNull(mirrorSource, curseForgeSearcher)
+    }
 }
+
 /**
  * 镜像源只能在中国地区使用
  */
