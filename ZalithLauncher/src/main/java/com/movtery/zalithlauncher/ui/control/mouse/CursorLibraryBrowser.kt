@@ -107,11 +107,11 @@ fun CursorLibraryBrowserDialog(onDismiss: () -> Unit, onInstalled: (String) -> U
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
-                    Text("Global Cursor Library", style = MaterialTheme.typography.titleLarge)
+                    Text("Community Cursor Gallery", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = onDismiss) { Text("Close") }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Search the worldwide cursor collection and install compatible cursor packs.")
+                Text("Browse curated cursor packs, preview them, and install supported pointer roles.")
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = query,
@@ -397,7 +397,16 @@ private fun decodeCur(bytes: ByteArray): Bitmap? {
 private fun readText(url: URL): String = readBytes(url, 3 * 1024 * 1024).toString(Charsets.UTF_8)
 
 private fun readBytes(url: URL, maxBytes: Int, redirectsLeft: Int = 4): ByteArray {
-    require(url.protocol == "https" && url.host.equals("www.rw-designer.com", true)) { "Only the official RealWorld Cursor Library host is allowed." }
+    val allowedHosts = setOf(
+        "github.com",
+        "raw.githubusercontent.com",
+        "codeload.github.com",
+        "release-assets.githubusercontent.com",
+        "objects.githubusercontent.com"
+    )
+    require(url.protocol == "https" && url.host.lowercase() in allowedHosts) {
+        "Only trusted GitHub cursor sources are allowed."
+    }
     val connection = (url.openConnection() as HttpURLConnection).apply {
         connectTimeout = 15000
         readTimeout = 20000
@@ -410,10 +419,12 @@ private fun readBytes(url: URL, maxBytes: Int, redirectsLeft: Int = 4): ByteArra
             require(redirectsLeft > 0) { "The cursor library redirected too many times." }
             val location = connection.getHeaderField("Location") ?: error("Invalid redirect.")
             val next = URL(url, location)
-            require(next.protocol == "https" && next.host.equals("www.rw-designer.com", true)) { "The cursor library redirected to an untrusted host." }
+            require(next.protocol == "https" && next.host.lowercase() in allowedHosts) {
+                "The GitHub cursor download redirected to an untrusted host."
+            }
             return readBytes(next, maxBytes, redirectsLeft - 1)
         }
-        require(status in 200..299) { "RealWorld returned HTTP $status." }
+        require(status in 200..299) { "The GitHub cursor source returned HTTP $status." }
         val out = ByteArrayOutputStream()
         connection.inputStream.use { input ->
             val buffer = ByteArray(CURSOR_IO_BUFFER_BYTES)
