@@ -6,7 +6,8 @@ WORK_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/craftrunner-horizon-26.4.1"
 HORIZON_ANDROID_COMMIT="9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d"
 
 rm -rf "$WORK_DIR"
-git clone --filter=blob:none --depth 1 https://github.com/Con-Artist-1/horizon-android.git "$WORK_DIR"
+git clone --filter=blob:none --no-checkout https://github.com/Con-Artist-1/horizon-android.git "$WORK_DIR"
+git -C "$WORK_DIR" fetch --depth 1 origin "$HORIZON_ANDROID_COMMIT"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_ANDROID_COMMIT"
 
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
