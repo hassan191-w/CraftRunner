@@ -121,6 +121,7 @@
         <!-- Horizon 26.4.1 native launcher and game share one NativeActivity event loop. -->
         <activity
             android:name="com.lukagejak.horizon.HorizonActivity"
+            android:process=":horizon"
             android:exported="false"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
