@@ -1,8 +1,6 @@
 package com.movtery.zalithlauncher.game.download.rust
 
 import android.content.Context
-import com.movtery.zalithlauncher.game.account.AccountsManager
-import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -113,11 +111,6 @@ object RustGameDownloader {
         onProgress: (Float, String) -> Unit
     ) = withContext(Dispatchers.IO) {
         val spec = pins[version] ?: error("Unsupported Rust version: $version")
-        val current = AccountsManager.currentAccountFlow.value
-        require(current?.isMicrosoftAccount() == true) {
-            "Sign in with the Microsoft account that owns Minecraft: Java Edition before downloading."
-        }
-
         suspend fun report(value: Float, message: String) {
             withContext(Dispatchers.Main) { onProgress(value, message) }
         }
