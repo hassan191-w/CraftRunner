@@ -61,7 +61,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
 
-        // Horizon's Winit/GameActivity process must not initialize the Java launcher,
+        // Horizon's NativeActivity process must not initialize the Java launcher,
         // its background tasks, account managers, or native logging a second time.
         if (isHorizonGameProcess()) return
 
@@ -152,7 +152,8 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
                 ?.firstOrNull { it.pid == Process.myPid() }
                 ?.processName
         }
-        return processName?.endsWith(":horizon_game") == true
+        return processName?.endsWith(":horizon_game") == true ||
+            processName?.endsWith(":horizon") == true
     }
 
     private fun initializeData() {
