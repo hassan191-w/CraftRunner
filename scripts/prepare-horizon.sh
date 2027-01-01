@@ -10,6 +10,29 @@ git clone --filter=blob:none --no-checkout https://github.com/Con-Artist-1/horiz
 git -C "$WORK_DIR" fetch --depth 1 origin "$HORIZON_ANDROID_COMMIT"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_ANDROID_COMMIT"
 
+# Keep Cargo outputs and the downloaded JRE outside the disposable checkout.
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$WORK_DIR/target}"
+export CARGO_TARGET_DIR
+HORIZON_DOWNLOAD_CACHE="${HORIZON_DOWNLOAD_CACHE:-$WORK_DIR/android/build/cache}"
+mkdir -p "$HORIZON_DOWNLOAD_CACHE" "$WORK_DIR/android/build"
+rm -rf "$WORK_DIR/android/build/cache"
+ln -s "$HORIZON_DOWNLOAD_CACHE" "$WORK_DIR/android/build/cache"
+
+# The upstream script collects artifacts using repository-relative paths.
+python3 - "$WORK_DIR/android/build.sh" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+text = text.replace('"$repo/target/aarch64-linux-android/$profile/examples/libhorizon.so"', '"$CARGO_TARGET_DIR/aarch64-linux-android/$profile/examples/libhorizon.so"')
+text = text.replace('"$here/java-launcher/target/aarch64-linux-android/release/horizon-java-launcher"', '"$CARGO_TARGET_DIR/aarch64-linux-android/release/horizon-java-launcher"')
+if '$CARGO_TARGET_DIR/aarch64-linux-android/$profile/examples/libhorizon.so' not in text:
+    raise SystemExit('Could not patch Horizon Cargo output path')
+if '$CARGO_TARGET_DIR/aarch64-linux-android/release/horizon-java-launcher' not in text:
+    raise SystemExit('Could not patch Horizon Java launcher output path')
+path.write_text(text)
+PY
+
 # Rust now warns that unicode_xid trait methods may collide with future std methods.
 # The upstream pp-rs crate is built with -D warnings, so use explicit trait calls.
 PP_LEXER="$WORK_DIR/third_party/pp-rs/src/lexer.rs"
