@@ -225,6 +225,25 @@
             android:authorities="${applicationId}.update"
             android:exported="false"
             android:grantUriPermissions="true" />
+    
+        <activity
+            android:name="com.lukagejak.horizon.HorizonActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustNothing|stateHidden">
+            <meta-data android:name="android.app.lib_name" android:value="horizon264" />
+        </activity>
+        <activity
+            android:name="com.lukagejak.horizon.Horizon263Activity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustNothing|stateHidden">
+            <meta-data android:name="android.app.lib_name" android:value="horizon263" />
+        </activity>
     </application>
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>

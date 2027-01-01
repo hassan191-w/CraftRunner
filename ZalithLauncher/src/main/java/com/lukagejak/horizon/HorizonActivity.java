@@ -37,11 +37,6 @@ import android.window.OnBackInvokedDispatcher;
  * {@link #platform} and receives typed text through the native methods.
  */
 public class HorizonActivity extends NativeActivity {
-    static {
-        // Loaded here as well as by NativeActivity, so the native methods below resolve.
-        System.loadLibrary("horizon");
-    }
-
     /** Text the soft keyboard committed. */
     static native void nativeText(String text);
 

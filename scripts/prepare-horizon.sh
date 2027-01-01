@@ -30,6 +30,12 @@ if '$CARGO_TARGET_DIR/aarch64-linux-android/$profile/examples/libhorizon.so' not
     raise SystemExit('Could not patch Horizon Cargo output path')
 if '$CARGO_TARGET_DIR/aarch64-linux-android/release/horizon-java-launcher' not in text:
     raise SystemExit('Could not patch Horizon Java launcher output path')
+text = text.replace(
+    'export HORIZON_MSA_CLIENT_ID="${HORIZON_MSA_CLIENT_ID:-5be5d759-7f2f-4790-be62-438977cdc7a5}"',
+    'export HORIZON_MSA_CLIENT_ID="${HORIZON_MSA_CLIENT_ID-}"'
+)
+if 'HORIZON_MSA_CLIENT_ID="${HORIZON_MSA_CLIENT_ID-}"' not in text:
+    raise SystemExit('Could not disable Horizon-owned Microsoft sign-in')
 path.write_text(text)
 PY
 
@@ -85,16 +91,18 @@ DEST_LIBS="$ROOT_DIR/ZalithLauncher/src/main/jniLibs/arm64-v8a"
 DEST_ASSETS="$ROOT_DIR/ZalithLauncher/src/main/assets"
 mkdir -p "$DEST_LIBS" "$DEST_ASSETS"
 
-# Remove the previous GameActivity runtime so the APK cannot package both engines.
-rm -f "$DEST_LIBS/libmain.so"
-for lib in libhorizon.so libhorizonjava.so libhorizonjavac.so libc++_shared.so; do
-    test -s "$SOURCE_LIBS/$lib" || { echo "Missing Horizon 26.4.1 library: $lib" >&2; exit 1; }
+# Package both Horizon engines side by side; Java helpers and the JRE are shared.
+rm -f "$DEST_LIBS/libmain.so" "$DEST_LIBS/libhorizon.so"
+test -s "$SOURCE_LIBS/libhorizon.so" || { echo "Missing Horizon 26.4.1 engine" >&2; exit 1; }
+install -m 0644 "$SOURCE_LIBS/libhorizon.so" "$DEST_LIBS/libhorizon264.so"
+for lib in libhorizonjava.so libhorizonjavac.so libc++_shared.so; do
+    test -s "$SOURCE_LIBS/$lib" || { echo "Missing Horizon runtime library: $lib" >&2; exit 1; }
     install -m 0644 "$SOURCE_LIBS/$lib" "$DEST_LIBS/$lib"
 done
 
-for asset in horizon.zip jre-25.zip; do
-    test -s "$STAGE/assets/$asset" || { echo "Missing Horizon runtime asset: $asset" >&2; exit 1; }
-    install -m 0644 "$STAGE/assets/$asset" "$DEST_ASSETS/$asset"
-done
+test -s "$STAGE/assets/horizon.zip" || { echo "Missing Horizon 26.4.1 preparation bundle" >&2; exit 1; }
+install -m 0644 "$STAGE/assets/horizon.zip" "$DEST_ASSETS/horizon-26.4.1.zip"
+test -s "$STAGE/assets/jre-25.zip" || { echo "Missing Horizon Java 25 runtime" >&2; exit 1; }
+install -m 0644 "$STAGE/assets/jre-25.zip" "$DEST_ASSETS/jre-25.zip"
 
 echo "Horizon 26.4.1 ARM64 runtime, Java helper libraries, and prepared launcher assets copied into CraftRunner."

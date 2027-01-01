@@ -1,4 +1,4 @@
-name: Build CraftRunner with Horizon 26.4.1
+name: Build CraftRunner with Horizon Rust 26.3 and 26.4.1
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: horizon-26.4.1-${{ github.ref }}
+  group: horizon-rust-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -67,22 +67,26 @@ jobs:
             ~/.cargo/git
             ${{ runner.temp }}/horizon-cargo-target
             ${{ runner.temp }}/horizon-download-cache
+            ${{ runner.temp }}/horizon263-cargo-target
+            ${{ runner.temp }}/horizon263-download-cache
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-horizon-9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d-${{ hashFiles('Cargo.lock', 'java-launcher/Cargo.lock', '**/*.gradle*', 'gradle/libs.versions.toml') }}
+          key: ${{ runner.os }}-horizon-rust-9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d-a7e7101547ba5aa778ce791e3ac004584bc7759e-${{ hashFiles('Cargo.lock', 'java-launcher/Cargo.lock', '**/*.gradle*', 'gradle/libs.versions.toml') }}
           restore-keys: |
-            ${{ runner.os }}-horizon-9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d-
+            ${{ runner.os }}-horizon-rust-
             ${{ runner.os }}-horizon-
 
       - name: Build Horizon 26.4.1 native runtime and stage assets
         env:
           HORIZON_ANDROID_PROFILE: android
           HORIZON_ANDROID_JOBS: "2"
+          HORIZON_MSA_CLIENT_ID: ""
           CARGO_TARGET_DIR: ${{ runner.temp }}/horizon-cargo-target
           HORIZON_DOWNLOAD_CACHE: ${{ runner.temp }}/horizon-download-cache
         run: |
           chmod +x scripts/prepare-horizon.sh
           bash scripts/prepare-horizon.sh
+          bash scripts/prepare-horizon-263.sh
 
       - name: Build CraftRunner ARM64 APK
         run: |
