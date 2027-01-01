@@ -35,14 +35,18 @@ jobs:
             exit 1
           fi
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" --channel=3 --sdk_root="$SDK_ROOT" --install \
             "platforms;android-35" \
             "platforms;android-36" \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;35.0.0" \
             "ndk;25.2.9519653" \
             "ndk;27.2.12479018"
+          # API 37 is published as android-37.0, while this AGP build resolves android-37.
+          test -d "$SDK_ROOT/platforms/android-37.0"
+          ln -sfn android-37.0 "$SDK_ROOT/platforms/android-37"
+          ls -ld "$SDK_ROOT/platforms/android-37" "$SDK_ROOT/platforms/android-37.0"
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
