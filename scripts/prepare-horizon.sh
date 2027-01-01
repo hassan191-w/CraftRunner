@@ -25,6 +25,12 @@ sed -i \
 STACK_SOURCE="$WORK_DIR/crates/horizon-guest-stack/src/lib.rs"
 sed -i '/^const REQUIRED: usize = GUEST_STACK_BYTES + HOST_HEADROOM;$/i #[cfg(any(target_os = "linux", target_vendor = "apple", windows, test))]' "$STACK_SOURCE"
 
+# Android does not currently read Cleanup.data in the runtime-lease collector.
+# Keep the field and behavior intact on other targets while silencing this
+# target-specific dead-code warning under the upstream -D warnings policy.
+CLEANUP_SOURCE="$WORK_DIR/crates/horizon-mod-package/src/runtime_leases/cleanup.rs"
+sed -i '/^    pub(crate) data: Dir,$/i\    #[cfg_attr(target_os = "android", allow(dead_code))]' "$CLEANUP_SOURCE"
+
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/27.2.12479018}"
 export HORIZON_ANDROID_PROFILE="${HORIZON_ANDROID_PROFILE:-android}"
