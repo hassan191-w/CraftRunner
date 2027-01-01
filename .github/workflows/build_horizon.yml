@@ -16,6 +16,8 @@ concurrency:
 jobs:
   build-arm64:
     runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/horizon-cargo-target
     steps:
       - name: Checkout CraftRunner
         uses: actions/checkout@v7
@@ -25,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
       - name: Install Android SDK and NDK packages
         run: |
@@ -52,6 +55,17 @@ jobs:
         run: |
           rustup target add aarch64-linux-android
           rustup component add rust-src
+
+      - name: Cache Horizon Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/horizon-cargo-target
+          key: horizon-rust-${{ runner.os }}-aarch64-9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d
+          restore-keys: |
+            horizon-rust-${{ runner.os }}-aarch64-
 
       - name: Build Horizon 26.4.1 native runtime and stage assets
         env:
