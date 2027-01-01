@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: horizon-26.4.1-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-arm64:
     runs-on: ubuntu-latest
