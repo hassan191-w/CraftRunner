@@ -25,6 +25,11 @@ sed -i \
 STACK_SOURCE="$WORK_DIR/crates/horizon-guest-stack/src/lib.rs"
 sed -i '/^const REQUIRED: usize = GUEST_STACK_BYTES + HOST_HEADROOM;$/i #[cfg(any(target_os = "linux", target_vendor = "apple", windows, test))]' "$STACK_SOURCE"
 
+# The Android proxy shim keeps this API for parity with the desktop launcher,
+# but direct Android requests do not call its agent builder.
+PROXY_SOURCE="$WORK_DIR/crates/horizon-client/src/lib.rs"
+sed -i '/^    pub fn agent(builder: ureq::AgentBuilder, _url: &str) -> ureq::AgentBuilder {$/i\\    #[allow(dead_code)]' "$PROXY_SOURCE"
+
 # Android does not currently read Cleanup.data in the runtime-lease collector.
 # Keep the field and behavior intact on other targets while silencing this
 # target-specific dead-code warning under the upstream -D warnings policy.
