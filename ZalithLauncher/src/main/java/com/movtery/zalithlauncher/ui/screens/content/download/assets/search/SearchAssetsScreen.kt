@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -312,6 +315,8 @@ fun SearchAssetsScreen(
     swapToDownload: (Platform, projectId: String, iconUrl: String?) -> Unit = { _, _, _ -> },
     extraFilter: (LazyListScope.() -> Unit)? = null
 ) {
+    var showCurseForgeDisabledDialog by remember { mutableStateOf(false) }
+
     val viewModel: SearchScreenViewModel = rememberSearchAssetsViewModel(
         navKey = screenKey,
         initialPlatform = initialPlatform,
@@ -417,12 +422,16 @@ fun SearchAssetsScreen(
                 contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp, end = 12.dp),
                 enablePlatform = enablePlatform,
                 searchPlatform = viewModel.searchPlatform,
-                onPlatformChange = {
-                    viewModel.searchPlatform = it
-                    viewModel.researchWithFilter(
-                        viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
-                    )
-                    onPlatformChange(it)
+                onPlatformChange = { selectedPlatform ->
+                    if (selectedPlatform == Platform.CURSEFORGE) {
+                        showCurseForgeDisabledDialog = true
+                    } else {
+                        viewModel.searchPlatform = selectedPlatform
+                        viewModel.researchWithFilter(
+                            viewModel.searchFilter.copy(categories = emptyList(), modloader = null)
+                        )
+                        onPlatformChange(selectedPlatform)
+                    }
                 },
                 searchName = viewModel.searchFilter.searchName,
                 onSearchNameChange = {
@@ -463,5 +472,24 @@ fun SearchAssetsScreen(
                 extraFilter = extraFilter
             )
         }
+    }
+
+    if (showCurseForgeDisabledDialog) {
+        AlertDialog(
+            onDismissRequest = { showCurseForgeDisabledDialog = false },
+            title = {
+                Text("CurseForge معطّل حالياً")
+            },
+            text = {
+                Text(
+                    "تم تعطيل CurseForge لأن البحث عبر واجهة CurseForge الرسمية يتطلب مفتاح API صالحاً، ولا يتوفر مفتاح API حالياً. يمكنك استخدام Modrinth في الوقت الحالي. ستتم إعادة تفعيل CurseForge عند توفر طريقة اتصال مدعومة."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showCurseForgeDisabledDialog = false }) {
+                    Text("حسناً")
+                }
+            }
+        )
     }
 }
