@@ -2,6 +2,7 @@ package com.movtery.zalithlauncher.ui.screens.content
 
 import android.content.Intent
 import android.os.Build
+import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,20 @@ fun RustEditionScreen() {
                 Text("Horizon engine", style = MaterialTheme.typography.titleMedium)
                 Text("Horizon requires Android 10 or newer and a Vulkan-capable GPU. You must own Minecraft: Java Edition; the game prepares its required files from your own account or installation.")
                 Button(onClick = {
-                    if (Build.VERSION.SDK_INT < 29) {
-                        Toast.makeText(context, "Horizon 26.4.1 requires Android 10 or newer.", Toast.LENGTH_LONG).show()
-                    } else {
-                        context.startActivity(Intent(context, HorizonActivity::class.java))
+                    when {
+                        Build.VERSION.SDK_INT < 29 -> {
+                            Toast.makeText(context, "Horizon 26.4.1 requires Android 10 or newer.", Toast.LENGTH_LONG).show()
+                        }
+                        Build.SUPPORTED_ABIS.none { it == "arm64-v8a" } -> {
+                            Toast.makeText(context, "This Horizon build requires a 64-bit ARM device.", Toast.LENGTH_LONG).show()
+                        }
+                        !context.packageManager.hasSystemFeature(
+                            PackageManager.FEATURE_VULKAN_HARDWARE_VERSION,
+                            0x401000
+                        ) -> {
+                            Toast.makeText(context, "Horizon requires Vulkan 1.1 support on this device.", Toast.LENGTH_LONG).show()
+                        }
+                        else -> context.startActivity(Intent(context, HorizonActivity::class.java))
                     }
                 }) {
                     Text("Open Horizon 26.4.1")
