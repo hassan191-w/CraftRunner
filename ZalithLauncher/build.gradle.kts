@@ -112,8 +112,12 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += listOf("**/libbytehook.so")
+            pickFirsts += listOf("**/libbytehook.so", "**/libc++_shared.so")
         }
+    }
+
+    androidResources {
+        noCompress += listOf("zip")
     }
 
     compileOptions {
