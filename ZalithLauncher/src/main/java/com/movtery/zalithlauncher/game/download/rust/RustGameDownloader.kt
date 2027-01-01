@@ -3,6 +3,7 @@ package com.movtery.zalithlauncher.game.download.rust
 import android.content.Context
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -283,6 +284,8 @@ object RustGameDownloader {
                 item.file.delete()
                 check(part.renameTo(item.file)) { "Could not finalize ${item.label}" }
                 return
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (attempt == 2) throw IllegalStateException(
                     "Could not download ${item.label}: ${e.message}", e
