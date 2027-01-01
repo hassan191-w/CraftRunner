@@ -358,9 +358,17 @@ public class HorizonActivity extends NativeActivity {
 
     /** Opens Android's installer on the downloaded update, or its setting to allow it first. */
     private void installUpdate() {
-        Toast.makeText(this,
-                "Horizon updates are included with CraftRunner updates.",
-                Toast.LENGTH_LONG).show();
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(this, "Allow Horizon to install apps, then press Update again",
+                    Toast.LENGTH_LONG).show();
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(ApkProvider.uri(this), "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
     }
 
     private void keyboard(boolean show) {
