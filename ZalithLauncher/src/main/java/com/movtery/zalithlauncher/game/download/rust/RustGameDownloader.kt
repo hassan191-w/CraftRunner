@@ -110,11 +110,15 @@ object RustGameDownloader {
         context: Context,
         version: String,
         onProgress: (Float, String) -> Unit
-    ) {
+    ) = withContext(Dispatchers.IO) {
         val spec = pins[version] ?: error("Unsupported Rust version: $version")
         val current = AccountsManager.currentAccountFlow.value
         require(current?.isMicrosoftAccount() == true) {
             "Sign in with the Microsoft account that owns Minecraft: Java Edition before downloading."
+        }
+
+        suspend fun report(value: Float, message: String) {
+            withContext(Dispatchers.Main) { onProgress(value, message) }
         }
 
         val root = dataRoot(context, version)
@@ -127,7 +131,7 @@ object RustGameDownloader {
         val serverDir = File(root, "server-jars")
         listOf(versions, libraries, assetIndexes, objects, serverDir).forEach { it.mkdirs() }
 
-        onProgress(0f, "Reading Mojang's official version manifest…")
+        report(0f, "Reading Mojang's official version manifest…")
         val manifest = JSONObject(String(fetchBytes(MANIFEST_URL), Charsets.UTF_8))
         val versionsArray = manifest.getJSONArray("versions")
         val versionEntry = (0 until versionsArray.length())
@@ -139,7 +143,9 @@ object RustGameDownloader {
         val versionJsonUrl = versionEntry.getString("url")
         val versionJsonBytes = fetchBytes(versionJsonUrl)
         val versionJsonSha = sha1(versionJsonBytes)
-        require(versionJsonSha in spec.manifestSha1) {
+        require(versionJsonSha in spec.manifestSha1 &&
+            versionEntry.optString("sha1").equals(versionJsonSha, true)
+        ) {
             "Mojang's ${spec.version} metadata checksum changed. Refusing an unverified version."
         }
         writeVerifiedBytes(File(versions, "${spec.version}.json"), versionJsonBytes)
@@ -165,7 +171,9 @@ object RustGameDownloader {
         val assetIndexInfo = versionJson.getJSONObject("assetIndex")
         val assetIndexBytes = fetchBytes(assetIndexInfo.getString("url"))
         val assetIndexSha = sha1(assetIndexBytes)
-        require(assetIndexSha in spec.assetIndexSha1) {
+        require(assetIndexSha in spec.assetIndexSha1 &&
+            assetIndexInfo.optString("sha1").equals(assetIndexSha, true)
+        ) {
             "The asset index for ${spec.version} is not one of Horizon's accepted official indexes."
         }
         writeVerifiedBytes(
@@ -198,7 +206,6 @@ object RustGameDownloader {
                 val url = artifact.optString("url")
                 val hash = artifact.optString("sha1")
                 if (path.isBlank() || url.isBlank() || hash.isBlank()) continue
-                // Horizon supplies its own renderer; LWJGL artifacts are not part of its Android runtime.
                 if (library.optString("name").startsWith("org.lwjgl")) continue
                 tasks += Item(
                     url,
@@ -213,7 +220,7 @@ object RustGameDownloader {
         val uniqueTasks = tasks.distinctBy { it.file.absolutePath }
         val completed = AtomicInteger(0)
         val total = uniqueTasks.size.coerceAtLeast(1)
-        onProgress(0f, "Downloading and verifying ${uniqueTasks.size} official files…")
+        report(0f, "Downloading and verifying ${uniqueTasks.size} official files…")
         coroutineScope {
             val semaphore = Semaphore(8)
             uniqueTasks.map { item ->
@@ -221,21 +228,14 @@ object RustGameDownloader {
                     semaphore.withPermit {
                         downloadItem(item)
                         val count = completed.incrementAndGet()
-                        withContext(Dispatchers.Main) {
-                            onProgress(
-                                count.toFloat() / total,
-                                "${item.label} · $count/$total"
-                            )
-                        }
+                        report(count.toFloat() / total, "${item.label} · $count/$total")
                     }
                 }
             }.awaitAll()
         }
 
         File(root, ".rust-download-complete").writeText(spec.version)
-        withContext(Dispatchers.Main) {
-            onProgress(1f, "Minecraft ${spec.version} downloaded and checksum-verified.")
-        }
+        report(1f, "Minecraft ${spec.version} downloaded and checksum-verified.")
     }
 
     private fun fetchBytes(url: String): ByteArray {
@@ -276,8 +276,9 @@ object RustGameDownloader {
                             ?: error("Empty response: ${item.label}")
                     }
                 }
-                require(verify(part, item.sha1, item.size)) {
-                    "Checksum or size mismatch for ${item.label}; retrying."
+                if (!verify(part, item.sha1, item.size)) {
+                    part.delete()
+                    error("Checksum or size mismatch for ${item.label}; retrying from the beginning.")
                 }
                 item.file.delete()
                 check(part.renameTo(item.file)) { "Could not finalize ${item.label}" }
