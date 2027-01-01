@@ -42,7 +42,7 @@ fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? =
 
 android {
     namespace = zalithPackageName
-    compileSdk = 37
+    compileSdk = 36
 
     signingConfigs {
         create("releaseBuild") {
