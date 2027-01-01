@@ -10,6 +10,15 @@ git clone --filter=blob:none --no-checkout https://github.com/Con-Artist-1/horiz
 git -C "$WORK_DIR" fetch --depth 1 origin "$HORIZON_ANDROID_COMMIT"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_ANDROID_COMMIT"
 
+# Rust now warns that unicode_xid trait methods may collide with future std methods.
+# The upstream pp-rs crate is built with -D warnings, so use explicit trait calls.
+PP_LEXER="$WORK_DIR/third_party/pp-rs/src/lexer.rs"
+sed -i \
+  -e 's/c\.is_xid_start()/UnicodeXID::is_xid_start(c)/g' \
+  -e 's/c\.is_xid_continue()/UnicodeXID::is_xid_continue(c)/g' \
+  -e 's/current_char\.is_xid_start()/UnicodeXID::is_xid_start(current_char)/g' \
+  "$PP_LEXER"
+
 # The pinned upstream snapshot declares REQUIRED for Apple/Linux/Windows stack
 # inspection, but Android does not compile any of its consumers. Gate the constant
 # to the same supported platforms so Android builds do not fail under -D warnings.
