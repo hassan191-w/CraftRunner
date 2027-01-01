@@ -201,23 +201,44 @@ object RustGameDownloader {
         if (libraryArray != null) {
             for (i in 0 until libraryArray.length()) {
                 val library = libraryArray.getJSONObject(i)
-                val artifact = library.optJSONObject("downloads")?.optJSONObject("artifact")
-                    ?: continue
-                val path = artifact.optString("path")
-                val url = artifact.optString("url")
-                val hash = artifact.optString("sha1")
-                if (path.isBlank() || url.isBlank() || hash.isBlank()) continue
-                if (!isSafeRelativePath(path)) continue
-                tasks += Item(
-                    url,
-                    File(libraries, path),
-                    hash,
-                    artifact.optLong("size"),
-                    "Library: ${library.optString("name")}"
-                )
+                if (!isAllowedOnLinux(library)) continue
+                val libraryDownloads = library.optJSONObject("downloads")
 
-                val natives = library.optJSONObject("natives")
-                val nativeKey = natives?.optString("linux")?.replace("${'
+                val artifact = libraryDownloads?.optJSONObject("artifact")
+                if (artifact != null) {
+                    val path = artifact.optString("path")
+                    val url = artifact.optString("url")
+                    val hash = artifact.optString("sha1")
+                    if (isSafeRelativePath(path) && url.isNotBlank() && hash.isNotBlank()) {
+                        tasks += Item(
+                            url,
+                            File(libraries, path),
+                            hash,
+                            artifact.optLong("size"),
+                            "Library: ${library.optString("name")}"
+                        )
+                    }
+                }
+
+                val nativeKey = library.optJSONObject("natives")
+                    ?.optString("linux")
+                    ?.replace(36.toChar() + "{arch}", "64")
+                val nativeArtifact = nativeKey
+                    ?.let { libraryDownloads?.optJSONObject("classifiers")?.optJSONObject(it) }
+                if (nativeArtifact != null) {
+                    val nativePath = nativeArtifact.optString("path")
+                    val nativeUrl = nativeArtifact.optString("url")
+                    val nativeHash = nativeArtifact.optString("sha1")
+                    if (isSafeRelativePath(nativePath) && nativeUrl.isNotBlank() && nativeHash.isNotBlank()) {
+                        tasks += Item(
+                            nativeUrl,
+                            File(libraries, nativePath),
+                            nativeHash,
+                            nativeArtifact.optLong("size"),
+                            "Native library: ${library.optString("name")}"
+                        )
+                    }
+                }
             }
         }
 
@@ -258,6 +279,19 @@ object RustGameDownloader {
 
         File(root, ".rust-download-complete").writeText(spec.version)
         report(1f, "Minecraft ${spec.version} downloaded and checksum-verified.")
+    }
+
+    private fun isAllowedOnLinux(library: JSONObject): Boolean {
+        val rules = library.optJSONArray("rules") ?: return true
+        var allowed = false
+        for (i in 0 until rules.length()) {
+            val rule = rules.getJSONObject(i)
+            val osName = rule.optJSONObject("os")?.optString("name")
+            if (osName.isNullOrBlank() || osName == "linux") {
+                allowed = rule.optString("action") == "allow"
+            }
+        }
+        return allowed
     }
 
     private fun isSafeRelativePath(path: String): Boolean =
