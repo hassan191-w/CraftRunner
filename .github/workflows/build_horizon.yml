@@ -59,10 +59,27 @@ jobs:
           rustup target add aarch64-linux-android
           rustup component add rust-src
 
+      - name: Restore Horizon and Gradle build caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/horizon-cargo-target
+            ${{ runner.temp }}/horizon-download-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-horizon-9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d-${{ hashFiles('Cargo.lock', 'java-launcher/Cargo.lock', '**/*.gradle*', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-horizon-9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d-
+            ${{ runner.os }}-horizon-
+
       - name: Build Horizon 26.4.1 native runtime and stage assets
         env:
           HORIZON_ANDROID_PROFILE: android
           HORIZON_ANDROID_JOBS: "2"
+          CARGO_TARGET_DIR: ${{ runner.temp }}/horizon-cargo-target
+          HORIZON_DOWNLOAD_CACHE: ${{ runner.temp }}/horizon-download-cache
         run: |
           chmod +x scripts/prepare-horizon.sh
           bash scripts/prepare-horizon.sh
