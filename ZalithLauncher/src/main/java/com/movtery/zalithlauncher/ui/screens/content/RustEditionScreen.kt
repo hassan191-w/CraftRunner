@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lukagejak.horizon.HorizonActivity
 import com.lukagejak.horizon.Horizon263Activity
-import com.movtery.zalithlauncher.game.account.AccountsManager
-import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.download.rust.RustGameDownloader
 import kotlinx.coroutines.launch
 
@@ -37,7 +35,6 @@ import kotlinx.coroutines.launch
 fun RustEditionScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val currentAccount by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     var selectedVersion by remember { mutableStateOf("26.4.1") }
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -80,14 +77,14 @@ fun RustEditionScreen() {
                 Text("Official game files", style = MaterialTheme.typography.titleMedium)
                 Text(
                     if (alreadyDownloaded) "Minecraft $selectedVersion is downloaded and verified."
-                    else "Downloads the client, server, libraries and assets from official Mojang metadata. SHA-1 checks are applied and partial downloads can resume."
+                    else "Downloads the client, server, libraries and assets from official Mojang metadata. Microsoft sign-in is not required for downloading. SHA-1 checks are applied and partial downloads can resume."
                 )
                 if (downloading) {
                     LinearProgressIndicator(progress = { progress })
                     Text(progressText, style = MaterialTheme.typography.bodySmall)
                 } else if (!alreadyDownloaded) {
                     Text(
-                        "A Microsoft account that owns Minecraft: Java Edition is required for a new download. An offline account can use files already downloaded.",
+                        "Use these game files only if you have a valid Minecraft: Java Edition license. Offline profiles can play single-player and supported offline-mode/LAN sessions. Ely.by authentication is separate and only works on servers configured for Ely.by.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -96,14 +93,6 @@ fun RustEditionScreen() {
                 Button(
                     enabled = !downloading && !alreadyDownloaded,
                     onClick = {
-                        if (currentAccount?.isMicrosoftAccount() != true) {
-                            Toast.makeText(
-                                context,
-                                "Sign in with the Microsoft account that owns Minecraft: Java Edition to download these files.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                            return@Button
-                        }
                         scope.launch {
                             downloading = true
                             progress = 0f
