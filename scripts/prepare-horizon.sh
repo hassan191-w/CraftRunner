@@ -10,6 +10,25 @@ git clone --filter=blob:none --no-checkout https://github.com/Con-Artist-1/horiz
 git -C "$WORK_DIR" fetch --depth 1 origin "$HORIZON_ANDROID_COMMIT"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_ANDROID_COMMIT"
 
+# Isolate 26.4.1's files and unpack its own preparation bundle at runtime.
+python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+replacements = {
+    'data: internal.join("launcher"),': 'data: internal.join("launcher-26.4.1"),',
+    'root: internal.join("horizon"),': 'root: internal.join("horizon-26.4.1"),',
+    'home: internal.join("game"),': 'home: internal.join("game-26.4.1"),',
+    'unpack(app, "horizon.zip", &paths.root, log)?;': 'unpack(app, "horizon-26.4.1.zip", &paths.root, log)?;',
+}
+for old, new in replacements.items():
+    if old not in s:
+        raise SystemExit(f"Missing expected Horizon 26.4.1 source pattern: {old}")
+    s = s.replace(old, new)
+p.write_text(s)
+PY
+
 # Keep Cargo outputs and the downloaded JRE outside the disposable checkout.
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$WORK_DIR/target}"
 export CARGO_TARGET_DIR
