@@ -207,7 +207,7 @@ object RustGameDownloader {
                 val url = artifact.optString("url")
                 val hash = artifact.optString("sha1")
                 if (path.isBlank() || url.isBlank() || hash.isBlank()) continue
-                if (library.optString("name").startsWith("org.lwjgl")) continue
+                if (!isSafeRelativePath(path)) continue
                 tasks += Item(
                     url,
                     File(libraries, path),
@@ -215,6 +215,151 @@ object RustGameDownloader {
                     artifact.optLong("size"),
                     "Library: ${library.optString("name")}"
                 )
+
+                val natives = library.optJSONObject("natives")
+                val nativeKey = natives?.optString("linux")?.replace("${'
+            }
+        }
+
+        val loggingFile = versionJson.optJSONObject("logging")
+            ?.optJSONObject("client")
+            ?.optJSONObject("file")
+        if (loggingFile != null) {
+            val id = loggingFile.optString("id")
+            val url = loggingFile.optString("url")
+            val hash = loggingFile.optString("sha1")
+            if (isSafeRelativePath(id) && url.isNotBlank() && hash.isNotBlank()) {
+                tasks += Item(
+                    url,
+                    File(assets, "log_configs/$id"),
+                    hash,
+                    loggingFile.optLong("size"),
+                    "Logging configuration"
+                )
+            }
+        }
+
+        val uniqueTasks = tasks.distinctBy { it.file.absolutePath }
+        val completed = AtomicInteger(0)
+        val total = uniqueTasks.size.coerceAtLeast(1)
+        report(0f, "Downloading and verifying ${uniqueTasks.size} official files…")
+        coroutineScope {
+            val semaphore = Semaphore(8)
+            uniqueTasks.map { item ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
+                        downloadItem(item)
+                        val count = completed.incrementAndGet()
+                        report(count.toFloat() / total, "${item.label} · $count/$total")
+                    }
+                }
+            }.awaitAll()
+        }
+
+        File(root, ".rust-download-complete").writeText(spec.version)
+        report(1f, "Minecraft ${spec.version} downloaded and checksum-verified.")
+    }
+
+    private fun isSafeRelativePath(path: String): Boolean =
+        path.isNotBlank() && !path.contains('\\') &&
+            path.split('/').all { it.isNotBlank() && it != "." && it != ".." }
+
+    private fun fetchBytes(url: String): ByteArray {
+        val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("Download failed: HTTP ${response.code} for $url")
+            return response.body?.bytes() ?: error("Empty response from $url")
+        }
+    }
+
+    private fun writeVerifiedBytes(target: File, bytes: ByteArray) {
+        target.parentFile?.mkdirs()
+        val temp = File(target.parentFile, target.name + ".part")
+        temp.writeBytes(bytes)
+        if (!temp.renameTo(target)) {
+            target.delete()
+            check(temp.renameTo(target)) { "Could not store ${target.name}" }
+        }
+    }
+
+    private suspend fun downloadItem(item: Item) {
+        if (item.file.isFile && verify(item.file, item.sha1, item.size)) return
+        item.file.parentFile?.mkdirs()
+        val part = File(item.file.parentFile, item.file.name + ".part")
+        repeat(3) { attempt ->
+            try {
+                if (item.size > 0 && part.length() > item.size) part.delete()
+                val offset = part.length()
+                val builder = Request.Builder()
+                    .url(item.url)
+                    .header("User-Agent", USER_AGENT)
+                if (offset > 0) builder.header("Range", "bytes=$offset-")
+                client.newCall(builder.build()).execute().use { response ->
+                    if (!response.isSuccessful) error("HTTP ${response.code}: ${item.label}")
+                    val append = offset > 0 && response.code == 206
+                    FileOutputStream(part, append).use { output ->
+                        response.body?.byteStream()?.use { input -> input.copyTo(output) }
+                            ?: error("Empty response: ${item.label}")
+                    }
+                }
+                if (!verify(part, item.sha1, item.size)) {
+                    part.delete()
+                    error("Checksum or size mismatch for ${item.label}; retrying from the beginning.")
+                }
+                item.file.delete()
+                check(part.renameTo(item.file)) { "Could not finalize ${item.label}" }
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt == 2) throw IllegalStateException(
+                    "Could not download ${item.label}: ${e.message}", e
+                )
+                delay(700L * (attempt + 1))
+            }
+        }
+    }
+
+    private fun verify(file: File, expectedSha1: String, expectedSize: Long): Boolean {
+        if (!file.isFile) return false
+        if (expectedSize > 0 && file.length() != expectedSize) return false
+        return sha1(file).equals(expectedSha1, true)
+    }
+
+    private fun sha1(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun sha1(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-1").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+}
+}{arch}", "64")
+                val nativeArtifact = nativeKey
+                    ?.let { library.optJSONObject("downloads")?.optJSONObject("classifiers")?.optJSONObject(it) }
+                if (nativeArtifact != null) {
+                    val nativePath = nativeArtifact.optString("path")
+                    val nativeUrl = nativeArtifact.optString("url")
+                    val nativeHash = nativeArtifact.optString("sha1")
+                    if (isSafeRelativePath(nativePath) && nativeUrl.isNotBlank() && nativeHash.isNotBlank()) {
+                        tasks += Item(
+                            nativeUrl,
+                            File(libraries, nativePath),
+                            nativeHash,
+                            nativeArtifact.optLong("size"),
+                            "Native library: ${library.optString("name")}"
+                        )
+                    }
+                }
             }
         }
 

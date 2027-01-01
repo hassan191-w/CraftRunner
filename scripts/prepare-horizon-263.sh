@@ -18,7 +18,7 @@ export HORIZON_ANDROID_JOBS="${HORIZON_ANDROID_JOBS:-2}"
 export HORIZON_MSA_CLIENT_ID=""
 
 # Give the 26.3 engine its own files, cache, saves and embedded preparer bundle.
-python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" "$WORK_DIR/android/build.sh" <<'PY'
+python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" "$WORK_DIR/android/build.sh" "$WORK_DIR/android/tools/env.sh" <<'PY'
 from pathlib import Path
 import sys
 
@@ -60,6 +60,13 @@ if marker not in s:
     raise SystemExit("Could not find the upstream APK-only section")
 s = s.split(marker, 1)[0] + 'echo "26.3 Horizon native runtime and preparation bundle staged."\n'
 build.write_text(s)
+
+# Match the 16 KiB Android page-size linker setting used by the 26.4.1 build.
+env_file = Path(sys.argv[3])
+env_text = env_file.read_text()
+if "CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS" not in env_text:
+    env_text += '\nexport CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="${CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS:--C link-arg=-Wl,-z,max-page-size=16384}"\n'
+    env_file.write_text(env_text)
 PY
 
 bash "$WORK_DIR/android/build.sh"
