@@ -1,9 +1,9 @@
-name: Build CraftRunner with Horizon Rust
+name: Build CraftRunner with Horizon 26.4.1
 
 on:
   push:
     branches:
-      - feature/rust-engine-craftrunner
+      - feature/horizon-26.4.1-craftrunner
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK and NDK packages
         run: |
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
@@ -33,7 +33,9 @@ jobs:
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --install \
+            "platforms;android-35" \
             "platforms;android-36" \
+            "build-tools;35.0.0" \
             "ndk;25.2.9519653" \
             "ndk;27.2.12479018"
 
@@ -42,15 +44,15 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Install Rust Android target and cargo-ndk
+      - name: Install Rust Android target and source component
         run: |
           rustup target add aarch64-linux-android
-          cargo install cargo-ndk --version 4.1.2 --locked
+          rustup component add rust-src
 
-      - name: Build Horizon native runtime
+      - name: Build Horizon 26.4.1 native runtime and stage assets
         env:
-          HORIZON_AUDIO: "1"
-          CARGO_BUILD_JOBS: "2"
+          HORIZON_ANDROID_PROFILE: android
+          HORIZON_ANDROID_JOBS: "2"
         run: |
           chmod +x scripts/prepare-horizon.sh
           bash scripts/prepare-horizon.sh
@@ -63,6 +65,6 @@ jobs:
       - name: Upload CraftRunner ARM64 APK
         uses: actions/upload-artifact@v7
         with:
-          name: CraftRunner-Horizon-arm64
+          name: CraftRunner-Horizon-26.4.1-arm64
           path: ZalithLauncher/build/outputs/apk/release/*.apk
           archive: false
