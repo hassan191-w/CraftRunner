@@ -1,6 +1,9 @@
 name: Build CraftRunner with Horizon Rust
 
 on:
+  push:
+    branches:
+      - feature/rust-engine-craftrunner
   workflow_dispatch:
 
 permissions:
