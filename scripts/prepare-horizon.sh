@@ -2,23 +2,49 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-WORK_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/craftrunner-horizon-android"
-HORIZON_ANDROID_COMMIT="f7cb2f62f991c0b81efed533f5506257613e9cee"
+WORK_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/craftrunner-horizon-26.4.1"
+HORIZON_ANDROID_COMMIT="9d4c666b2e1ec7a49f7c3f773dc8c38f4cdcb73d"
 
 rm -rf "$WORK_DIR"
-git clone --filter=blob:none https://github.com/micr0softstore/horizon-android.git "$WORK_DIR"
+git clone --filter=blob:none --depth 1 https://github.com/Con-Artist-1/horizon-android.git "$WORK_DIR"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_ANDROID_COMMIT"
 
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/27.2.12479018}"
-export HORIZON_ABIS="arm64-v8a"
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+export HORIZON_ANDROID_PROFILE="${HORIZON_ANDROID_PROFILE:-android}"
+export HORIZON_ANDROID_JOBS="${HORIZON_ANDROID_JOBS:-2}"
 
-bash "$WORK_DIR/scripts/build-native.sh"
+rustup target add aarch64-linux-android
+rustup component add rust-src
 
-SOURCE_LIB="$WORK_DIR/app/src/main/jniLibs/arm64-v8a/libmain.so"
-DEST_DIR="$ROOT_DIR/ZalithLauncher/src/main/jniLibs/arm64-v8a"
-test -s "$SOURCE_LIB" || { echo "Horizon arm64 native library was not produced." >&2; exit 1; }
-mkdir -p "$DEST_DIR"
-install -m 0644 "$SOURCE_LIB" "$DEST_DIR/libmain.so"
-echo "Horizon arm64 runtime copied into CraftRunner."
+# This upstream snapshot omits the Gradle wrapper JAR; fetch the pinned
+# Gradle 8.14.5 wrapper and verify it before running the build.
+GRADLE_WRAPPER="$WORK_DIR/android/gradle/wrapper/gradle-wrapper.jar"
+if [[ ! -s "$GRADLE_WRAPPER" ]]; then
+    mkdir -p "$(dirname "$GRADLE_WRAPPER")"
+    curl -fsSL -o "$GRADLE_WRAPPER" \
+      https://raw.githubusercontent.com/gradle/gradle/v8.14.5/gradle/wrapper/gradle-wrapper.jar
+    echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  $GRADLE_WRAPPER" | sha256sum -c -
+fi
+
+bash "$WORK_DIR/android/build.sh"
+
+STAGE="$WORK_DIR/android/build/stage"
+SOURCE_LIBS="$STAGE/jniLibs/arm64-v8a"
+DEST_LIBS="$ROOT_DIR/ZalithLauncher/src/main/jniLibs/arm64-v8a"
+DEST_ASSETS="$ROOT_DIR/ZalithLauncher/src/main/assets"
+mkdir -p "$DEST_LIBS" "$DEST_ASSETS"
+
+# Remove the previous GameActivity runtime so the APK cannot package both engines.
+rm -f "$DEST_LIBS/libmain.so"
+for lib in libhorizon.so libhorizonjava.so libhorizonjavac.so libc++_shared.so; do
+    test -s "$SOURCE_LIBS/$lib" || { echo "Missing Horizon 26.4.1 library: $lib" >&2; exit 1; }
+    install -m 0644 "$SOURCE_LIBS/$lib" "$DEST_LIBS/$lib"
+done
+
+for asset in horizon.zip jre-25.zip; do
+    test -s "$STAGE/assets/$asset" || { echo "Missing Horizon runtime asset: $asset" >&2; exit 1; }
+    install -m 0644 "$STAGE/assets/$asset" "$DEST_ASSETS/$asset"
+done
+
+echo "Horizon 26.4.1 ARM64 runtime, Java helper libraries, and prepared launcher assets copied into CraftRunner."
