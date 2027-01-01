@@ -19,6 +19,9 @@
 package com.movtery.zalithlauncher.game.launch
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.google.gson.JsonObject
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
@@ -58,7 +61,7 @@ import java.util.zip.ZipFile
 private const val TAG = "LaunchGame"
 
 object LaunchGame {
-    var isLaunching: Boolean = false
+    var isLaunching by mutableStateOf(false)
         private set
 
     fun launchGame(

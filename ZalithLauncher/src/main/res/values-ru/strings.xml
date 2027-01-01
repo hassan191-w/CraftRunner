@@ -1222,7 +1222,7 @@
     <string name="vibrate_kind_tick">Тик</string>
     <string name="festivals_new_year">С Новым Годом!</string>
     <string name="festivals_april_fools">С Первым апреля!</string>
-    <string name="festivals_christmas">С Рождеством!</string>
+
     <string name="game_vulkan_check_title">Vulkan проверен</string>
     <string name="game_vulkan_check_text">Проверьте, поддерживает ли ваше устройство запуск Minecraft 26.2+ с Vulkan. Результаты приведены только для справки.</string>
     <string name="game_vulkan_check_version">Vulkan версия: %s</string>

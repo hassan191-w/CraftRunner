@@ -50,8 +50,13 @@ fun FestivalEffects(
         )
     }
 
-    if (enableEffects && Festival.CHRISTMAS in festivals) {
-        val color = if (isDark) Color.White else Color(0xFFDFF6FF)
+    if (enableEffects && (
+            Festival.RAMADAN in festivals ||
+                Festival.EID_AL_FITR in festivals ||
+                Festival.EID_AL_ADHA in festivals
+        )
+    ) {
+        val color = if (isDark) Color(0xFFFFE6A6) else Color(0xFFB8860B)
         RainEffect(
             modifier = modifier,
             count = 150,

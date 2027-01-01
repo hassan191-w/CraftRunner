@@ -2,7 +2,9 @@ name: Build APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "feature/rust-engine-craftrunner" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:

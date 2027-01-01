@@ -277,7 +277,8 @@ class MainActivity : BaseAppCompatActivity() {
                         eventViewModel = eventViewModel,
                         launchGameOperation = launchGameViewModel.launchGameOperation,
                         updateOperation = { launchGameViewModel.updateOperation(it) },
-                        exitActivity = { this@MainActivity.finish() },
+                        // Keep the launcher alive underneath VMActivity so closing the game returns here.
+                        exitActivity = { },
                         waitForVulkanChecker = vulkanCheckerViewModel::waitForVulkanChecker,
                         submitError = { errorViewModel.showError(it) },
                         toAccountManageScreen = { menu ->

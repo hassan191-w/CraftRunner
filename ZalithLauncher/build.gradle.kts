@@ -42,7 +42,7 @@ fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? =
 
 android {
     namespace = zalithPackageName
-    compileSdk = 37
+    compileSdk = 36
 
     signingConfigs {
         create("releaseBuild") {
@@ -186,6 +186,8 @@ buildKeys {
 }
 
 dependencies {
+    // Horizon's native GameActivity host
+    implementation("androidx.games:games-activity:4.4.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)

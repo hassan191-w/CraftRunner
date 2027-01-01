@@ -25,10 +25,13 @@ import com.movtery.zalithlauncher.utils.checkDateRange
 import com.movtery.zalithlauncher.utils.festival.Festival.entries
 import com.xhinliang.lunarcalendar.LunarCalendar
 import java.time.LocalDate
+import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
 
 enum class Festival(
     val isChinese: Boolean,
     val isInternational: Boolean,
+    val isIslamic: Boolean = false,
     @field:StringRes
     val textRes: Int
 ) {
@@ -145,18 +148,57 @@ enum class Festival(
     },
 
     /**
-     * 圣诞节
+     * شهر رمضان المبارك — يظهر طوال الشهر الهجري
      */
-    CHRISTMAS(
+    RAMADAN(
         isChinese = false,
-        isInternational = true,
-        textRes = R.string.festivals_christmas
+        isInternational = false,
+        isIslamic = true,
+        textRes = R.string.festivals_ramadan
     ) {
         override fun isToday(
             date: LocalDate,
             lunarCalendar: LunarCalendar
         ): Boolean {
-            return date.checkDateRange(12, 24..25)
+            return HijrahDate.from(date).get(ChronoField.MONTH_OF_YEAR) == 9
+        }
+    },
+
+    /**
+     * عيد الفطر — من 1 إلى 3 شوال
+     */
+    EID_AL_FITR(
+        isChinese = false,
+        isInternational = false,
+        isIslamic = true,
+        textRes = R.string.festivals_eid_fitr
+    ) {
+        override fun isToday(
+            date: LocalDate,
+            lunarCalendar: LunarCalendar
+        ): Boolean {
+            val hijri = HijrahDate.from(date)
+            return hijri.get(ChronoField.MONTH_OF_YEAR) == 10 &&
+                hijri.get(ChronoField.DAY_OF_MONTH) in 1..3
+        }
+    },
+
+    /**
+     * عيد الأضحى — من 10 إلى 13 ذي الحجة
+     */
+    EID_AL_ADHA(
+        isChinese = false,
+        isInternational = false,
+        isIslamic = true,
+        textRes = R.string.festivals_eid_adha
+    ) {
+        override fun isToday(
+            date: LocalDate,
+            lunarCalendar: LunarCalendar
+        ): Boolean {
+            val hijri = HijrahDate.from(date)
+            return hijri.get(ChronoField.MONTH_OF_YEAR) == 12 &&
+                hijri.get(ChronoField.DAY_OF_MONTH) in 10..13
         }
     };
 
@@ -179,6 +221,6 @@ fun getTodayFestivals(
         } else {
             festival.isInternational
         }
-        type && festival.isToday(date, lunarCalendar)
+        (festival.isIslamic || type) && festival.isToday(date, lunarCalendar)
     }
 }

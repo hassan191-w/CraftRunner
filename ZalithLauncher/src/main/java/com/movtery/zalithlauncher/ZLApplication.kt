@@ -18,8 +18,10 @@
 
 package com.movtery.zalithlauncher
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Process
 import android.util.Log
 import coil3.ImageLoader
@@ -57,6 +59,12 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
     }
 
     override fun onCreate() {
+        super.onCreate()
+
+        // Horizon's Winit/GameActivity process must not initialize the Java launcher,
+        // its background tasks, account managers, or native logging a second time.
+        if (isHorizonGameProcess()) return
+
         refreshContext(this)
 
         Thread.setDefaultUncaughtExceptionHandler { _, th ->
@@ -79,7 +87,6 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             Process.killProcess(Process.myPid())
         }
 
-        super.onCreate()
         runCatching {
             Fishnet.init(this, PathManager.DIR_NATIVE_LOGS.absolutePath)
 
@@ -134,6 +141,18 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             }
             .crossfade(true)
             .build()
+    }
+
+    private fun isHorizonGameProcess(): Boolean {
+        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Application.getProcessName()
+        } else {
+            val manager = getSystemService(ACTIVITY_SERVICE) as? ActivityManager
+            manager?.runningAppProcesses
+                ?.firstOrNull { it.pid == Process.myPid() }
+                ?.processName
+        }
+        return processName?.endsWith(":horizon_game") == true
     }
 
     private fun initializeData() {

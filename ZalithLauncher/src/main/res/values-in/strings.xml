@@ -1143,7 +1143,7 @@
     <string name="version_summary_fools_herd_craft">Berhentilah mengatur inventaris mu—barang dan blok milikmu ingin ikut bepergian bersamamu!</string>
     <string name="festivals_new_year">Selamat Tahun Baru!</string>
     <string name="festivals_april_fools">Selamat Hari April Mop!</string>
-    <string name="festivals_christmas">Selamat Natal!</string>
+
     <string name="settings_launcher_festivals_effects_title">Festival easter egg</string>
     <string name="settings_launcher_festivals_effects_summary">Tampilkan efek Easter Egg yang tetap aktif pada periode waktu tertentu</string>
     <string name="control_manage_import">Impor layout kontrol</string>

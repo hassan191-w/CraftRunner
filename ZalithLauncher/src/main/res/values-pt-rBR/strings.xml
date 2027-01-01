@@ -1143,7 +1143,7 @@
     <string name="version_summary_fools_herd_craft">Pare de organizar seu inventário - seus itens e blocos querem se espalhar livremente!</string>
     <string name="festivals_new_year">Feliz Ano Novo!</string>
     <string name="festivals_april_fools">Feliz Dia da Mentira!</string>
-    <string name="festivals_christmas">Feliz Natal!</string>
+
     <string name="settings_launcher_festivals_effects_title">Ovos de Páscoa em festivais</string>
     <string name="settings_launcher_festivals_effects_summary">Exibir efeitos persistentes de easter egg durante períodos específicos</string>
     <string name="control_manage_import">Importar layout do HUD</string>

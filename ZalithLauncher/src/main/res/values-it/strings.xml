@@ -156,7 +156,7 @@
     <string name="download_install_error_download_failed">Alcuni file non sono stati scaricati, possibilmente per problemi di internet.</string>
     <string name="download_install_success_title">Installazione finita con Sucesso</string>
     <string name="download_install_success_message">Il tuo gioco è stato installato correttamente!</string>
-    <string name="festivals_christmas">Buon Natale!</string>
+
     <string name="generic_saved">Salvato</string>
     <string name="generic_copied">Copiato</string>
     <string name="page_title_version_list">Lista delle versioni</string>

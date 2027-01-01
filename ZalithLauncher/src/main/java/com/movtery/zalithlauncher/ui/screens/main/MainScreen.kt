@@ -78,6 +78,8 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.game.launch.LaunchGame
+import com.movtery.zalithlauncher.ui.screens.content.elements.Background
 import com.movtery.zalithlauncher.game.youtube.YouTubeScreen
 import com.movtery.zalithlauncher.path.URL_ORIGINAL_PROJECT
 import com.movtery.zalithlauncher.setting.AllSettings
@@ -104,6 +106,7 @@ import com.movtery.zalithlauncher.ui.screens.content.CapeGalleryScreen
 import com.movtery.zalithlauncher.ui.screens.content.NewsScreen
 import com.movtery.zalithlauncher.ui.screens.content.PlayTimeStatsScreen
 import com.movtery.zalithlauncher.ui.screens.content.RecordingsScreen
+import com.movtery.zalithlauncher.ui.screens.content.RustEditionScreen
 import com.movtery.zalithlauncher.ui.screens.content.LogViewScreen
 import com.movtery.zalithlauncher.ui.screens.content.MultiplayerScreen
 import com.movtery.zalithlauncher.ui.screens.content.SettingsScreen
@@ -238,6 +241,9 @@ fun MainScreen(
                         screenKey = NormalNavKey.Recordings
                     )
                 },
+                toRustEditionScreen = {
+                    screenBackStackModel.mainScreen.navigateTo(NormalNavKey.RustEdition)
+                },
                 changeExpandedState = {
                     changeTasksExpandedState()
                 },
@@ -268,6 +274,7 @@ fun MainScreen(
                 ) {
                     changeTasksExpandedState()
                 }
+
             }
         }
     }
@@ -288,6 +295,7 @@ private fun <E: TitledNavKey> TopBar(
     toFileManagerScreen: () -> Unit,
     toMultiplayerScreen: () -> Unit,
     toRecordingsScreen: () -> Unit,
+    toRustEditionScreen: () -> Unit,
     changeExpandedState: () -> Unit,
 ) {
     val festivals = LocalFestivals.current
@@ -295,6 +303,7 @@ private fun <E: TitledNavKey> TopBar(
     val inFileManagerScreen = mainScreenKey is NormalNavKey.BuiltInFileManager
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
     val inRecordingsScreen = mainScreenKey is NormalNavKey.Recordings
+    val inRustEditionScreen = mainScreenKey is NormalNavKey.RustEdition
     val inDownloadScreen = mainScreenKey is NestedNavKey.Download
     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
 
@@ -448,6 +457,15 @@ private fun <E: TitledNavKey> TopBar(
                         )
                     }
                 }
+
+                TopBarRailItem(
+                    selected = inRustEditionScreen,
+                    painter = painterResource(R.drawable.ic_sports_esports_filled),
+                    text = "rust",
+                    onClick = {
+                        if (!inRustEditionScreen) toRustEditionScreen()
+                    },
+                )
 
                 TopBarRailItem(
                     selected = inRecordingsScreen,
@@ -611,6 +629,9 @@ private fun NavigationUI(
                             backStack.navigateTo(NormalNavKey.MyVideos)
                         }
                     )
+                }
+                entry<NormalNavKey.RustEdition> {
+                    RustEditionScreen()
                 }
                 entry<NormalNavKey.News> { key ->
                     NewsScreen(

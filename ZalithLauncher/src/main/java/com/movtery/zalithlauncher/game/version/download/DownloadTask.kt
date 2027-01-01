@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.game.version.download
 import com.movtery.zalithlauncher.utils.file.check7z
 import com.movtery.zalithlauncher.utils.file.checkZip
 import com.movtery.zalithlauncher.utils.file.compareSHA1
+import com.movtery.zalithlauncher.utils.file.ensureParentDirectory
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.downloadFromMirrorList
 import com.movtery.zalithlauncher.utils.string.getMessageOrToString
@@ -65,7 +66,7 @@ class DownloadTask(
                 downloadFromMirrorList(
                     urls = urls,
                     sha1 = sha1,
-                    outputFile = file,
+                    outputFile = file.ensureParentDirectory(),
                     bufferSize = bufferSize
                 ) { size ->
                     downloadedSize(size)

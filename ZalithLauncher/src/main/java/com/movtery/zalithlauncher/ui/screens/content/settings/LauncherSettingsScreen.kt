@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -355,12 +356,33 @@ private fun CustomBackground(
             Text(text = stringResource(R.string.settings_launcher_background_title))
             Text(text = stringResource(R.string.settings_launcher_background_summary))
         }
-        Button(
-            onClick = {
-                mediaPicker.launch(Unit)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(
+                onClick = {
+                    mediaPicker.launch(Unit)
+                }
+            ) {
+                Text(text = stringResource(R.string.generic_select))
             }
-        ) {
-            Text(text = stringResource(R.string.generic_select))
+            if (backgroundViewModel.isValid) {
+                TextButton(
+                    onClick = {
+                        coroutineScope.launch {
+                            runCatching { backgroundViewModel.delete() }
+                                .onFailure { error ->
+                                    submitError(
+                                        ErrorViewModel.ThrowableMessage(
+                                            title = androidText(R.string.error_import_file),
+                                            message = androidText(error.message ?: "Could not remove the background")
+                                        )
+                                    )
+                                }
+                        }
+                    }
+                ) {
+                    Text("Remove")
+                }
+            }
         }
     }
 }

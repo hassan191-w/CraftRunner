@@ -161,12 +161,12 @@ fun AboutInfoScreen(
                         )
 
                         ButtonIconItem(
-                            icon = painterResource(R.drawable.img_avatar_ai_helper),
-                            title = "AI Helper",
+                            icon = painterResource(R.drawable.img_avatar_chatgpt),
+                            title = "ChatGPT (OpenAI)",
                             text = "AI Development Assistant",
                             button = {
                                 Button(
-                                    onClick = { openLink("https://github.com/hassan191-w/ZalithLauncher2Plus") }
+                                    onClick = { openLink("https://chatgpt.com") }
                                 ) {
                                     Text(text = "GitHub")
                                 }

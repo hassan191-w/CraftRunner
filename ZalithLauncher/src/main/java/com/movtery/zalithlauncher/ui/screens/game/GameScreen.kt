@@ -727,7 +727,9 @@ fun GameScreen(
                 .padding(all = 16.dp),
             versionName = version.getVersionName(),
             versionInfo = version.getVersionInfo()?.getInfoString(),
-            visible = showGameInfo && !AllSettings.disableLoadingPopup.state
+            // The user requested a clean launch splash: keep the custom image/video visible without
+            // the built-in "Starting Minecraft" information card covering it.
+            visible = false
         )
 
         LogBox(
