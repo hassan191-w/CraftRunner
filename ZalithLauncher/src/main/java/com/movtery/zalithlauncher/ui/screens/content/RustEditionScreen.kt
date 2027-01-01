@@ -83,7 +83,7 @@ fun RustEditionScreen() {
                     else "Downloads the client, server, libraries and assets from official Mojang metadata. SHA-1 checks are applied and partial downloads can resume."
                 )
                 if (downloading) {
-                    LinearProgressIndicator(progress = progress)
+                    LinearProgressIndicator(progress = { progress })
                     Text(progressText, style = MaterialTheme.typography.bodySmall)
                 } else if (!alreadyDownloaded) {
                     Text(

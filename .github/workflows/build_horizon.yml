@@ -96,6 +96,6 @@ jobs:
       - name: Upload CraftRunner ARM64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: CraftRunner-Horizon-26.4.1-arm64
+          name: CraftRunner-Horizon-Rust-26.3-26.4.1-arm64
           path: ZalithLauncher/build/outputs/apk/release/*.apk
           compression-level: 0

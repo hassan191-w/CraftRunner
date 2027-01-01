@@ -11,6 +11,8 @@ git -C "$WORK_DIR" fetch --depth 1 origin "$HORIZON_COMMIT"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_COMMIT"
 
 export CARGO_TARGET_DIR="${RUNNER_TEMP:-/tmp}/horizon263-cargo-target"
+export HORIZON_DOWNLOAD_CACHE="${RUNNER_TEMP:-/tmp}/horizon263-download-cache"
+mkdir -p "$HORIZON_DOWNLOAD_CACHE"
 export HORIZON_ANDROID_PROFILE="${HORIZON_ANDROID_PROFILE:-android}"
 export HORIZON_ANDROID_JOBS="${HORIZON_ANDROID_JOBS:-2}"
 export HORIZON_MSA_CLIENT_ID=""
@@ -36,6 +38,7 @@ install.write_text(s)
 
 build = Path(sys.argv[2])
 s = build.read_text()
+s = s.replace('cache="$build/cache"', 'cache="${HORIZON_DOWNLOAD_CACHE:-$build/cache}"')
 s = s.replace(
     '"$repo/target/aarch64-linux-android/$profile/examples/libhorizon.so"',
     '"$CARGO_TARGET_DIR/aarch64-linux-android/$profile/examples/libhorizon.so"'
