@@ -38,6 +38,10 @@ sealed interface NormalNavKey : TitledNavKey {
     @Serializable data object UnpackDeps: NormalNavKey
     /** 启动器主页屏幕 */
     @Serializable data object LauncherMain : NormalNavKey
+    /** Horizon native Rust game screen */
+    @Serializable data object RustEdition : NormalNavKey {
+        @Contextual override val title: AndroidStringText = androidText("rust")
+    }
     /** 账号管理屏幕 */
     @Serializable data class AccountManager(
         val loginMenu: FirstLoginMenu = FirstLoginMenu.NONE
