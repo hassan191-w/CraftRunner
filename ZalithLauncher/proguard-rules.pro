@@ -74,3 +74,7 @@
 
 # Libraries
 -keep class com.github.steveice10.opennbt.** { *; }
+
+# Horizon's Rust runtime resolves this NativeActivity and its bridge methods by JNI name.
+-keep class com.lukagejak.horizon.HorizonActivity { *; }
+-keep class com.lukagejak.horizon.ApkProvider { *; }
