@@ -72,7 +72,7 @@ if "CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS" not in env_text:
 stack = Path(sys.argv[4])
 stack_text = stack.read_text()
 needle = "const REQUIRED: usize = GUEST_STACK_BYTES + HOST_HEADROOM;"
-guard = '#[cfg(any(target_os = "linux", target_vendor = "apple", windows, test))]\\n' + needle
+guard = '#[cfg(any(target_os = "linux", target_vendor = "apple", windows, test))]\n' + needle
 if needle not in stack_text:
     raise SystemExit("Missing expected 26.3 REQUIRED stack constant")
 if guard not in stack_text:
