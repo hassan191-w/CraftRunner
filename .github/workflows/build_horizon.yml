@@ -42,6 +42,7 @@ jobs:
           "$SDKMANAGER" --install \
             "platforms;android-35" \
             "platforms;android-36" \
+            "platforms;android-37" \
             "build-tools;35.0.0" \
             "ndk;25.2.9519653" \
             "ndk;27.2.12479018"
