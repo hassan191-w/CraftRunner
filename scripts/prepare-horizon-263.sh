@@ -18,7 +18,7 @@ export HORIZON_ANDROID_JOBS="${HORIZON_ANDROID_JOBS:-2}"
 export HORIZON_MSA_CLIENT_ID=""
 
 # Give the 26.3 engine its own files, cache, saves and embedded preparer bundle.
-python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" "$WORK_DIR/android/build.sh" "$WORK_DIR/android/tools/env.sh" <<'PY'
+python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" "$WORK_DIR/android/build.sh" "$WORK_DIR/android/tools/env.sh" "$WORK_DIR/crates/horizon-guest-stack/src/lib.rs" <<'PY'
 from pathlib import Path
 import sys
 
@@ -67,6 +67,17 @@ env_text = env_file.read_text()
 if "CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS" not in env_text:
     env_text += '\nexport CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="${CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS:--C link-arg=-Wl,-z,max-page-size=16384}"\n'
     env_file.write_text(env_text)
+
+# Match the Android dead-code warning fix used by the 26.4.1 preparation script.
+stack = Path(sys.argv[4])
+stack_text = stack.read_text()
+needle = "const REQUIRED: usize = GUEST_STACK_BYTES + HOST_HEADROOM;"
+guard = '#[cfg(any(target_os = "linux", target_vendor = "apple", windows, test))]\\n' + needle
+if needle not in stack_text:
+    raise SystemExit("Missing expected 26.3 REQUIRED stack constant")
+if guard not in stack_text:
+    stack_text = stack_text.replace(needle, guard, 1)
+    stack.write_text(stack_text)
 PY
 
 bash "$WORK_DIR/android/build.sh"
