@@ -10,6 +10,12 @@ git clone --filter=blob:none --no-checkout https://github.com/Con-Artist-1/horiz
 git -C "$WORK_DIR" fetch --depth 1 origin "$HORIZON_ANDROID_COMMIT"
 git -C "$WORK_DIR" checkout --detach "$HORIZON_ANDROID_COMMIT"
 
+# The pinned upstream snapshot declares REQUIRED for Apple/Linux/Windows stack
+# inspection, but Android does not compile any of its consumers. Gate the constant
+# to the same supported platforms so Android builds do not fail under -D warnings.
+STACK_SOURCE="$WORK_DIR/crates/horizon-guest-stack/src/lib.rs"
+sed -i '/^const REQUIRED: usize = GUEST_STACK_BYTES + HOST_HEADROOM;$/i #[cfg(any(target_os = "linux", target_vendor = "apple", windows, test))]' "$STACK_SOURCE"
+
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/27.2.12479018}"
 export HORIZON_ANDROID_PROFILE="${HORIZON_ANDROID_PROFILE:-android}"
