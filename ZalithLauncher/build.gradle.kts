@@ -190,8 +190,6 @@ buildKeys {
 }
 
 dependencies {
-    // Horizon's native GameActivity host
-    implementation("androidx.games:games-activity:4.4.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
