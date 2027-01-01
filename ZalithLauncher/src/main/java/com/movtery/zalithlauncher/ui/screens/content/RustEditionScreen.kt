@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lukagejak.horizon.HorizonActivity
 import com.lukagejak.horizon.Horizon263Activity
 import com.movtery.zalithlauncher.game.download.rust.RustGameDownloader
@@ -84,7 +83,7 @@ fun RustEditionScreen() {
                     Text(progressText, style = MaterialTheme.typography.bodySmall)
                 } else if (!alreadyDownloaded) {
                     Text(
-                        "Use these game files only if you have a valid Minecraft: Java Edition license. Offline profiles can play single-player and supported offline-mode/LAN sessions. Ely.by authentication is separate and only works on servers configured for Ely.by.",
+                        "Use these game files only if you have a valid Minecraft: Java Edition license. Offline profiles can play single-player. Ely.by accounts are supported by CraftRunner's account manager, but passing Ely.by sessions into Horizon's online server authentication is not implemented yet.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
