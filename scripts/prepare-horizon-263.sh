@@ -18,7 +18,7 @@ export HORIZON_ANDROID_JOBS="${HORIZON_ANDROID_JOBS:-2}"
 export HORIZON_MSA_CLIENT_ID=""
 
 # Give the 26.3 engine its own files, cache, saves and embedded preparer bundle.
-python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" "$WORK_DIR/android/build.sh" "$WORK_DIR/android/tools/env.sh" "$WORK_DIR/crates/horizon-guest-stack/src/lib.rs" <<'PY'
+python3 - "$WORK_DIR/crates/horizon-client/src/android/install.rs" "$WORK_DIR/android/build.sh" "$WORK_DIR/android/tools/env.sh" "$WORK_DIR/crates/horizon-guest-stack/src/lib.rs" "$WORK_DIR/crates/horizon-mod-package/src/runtime_leases/cleanup.rs" <<'PY'
 from pathlib import Path
 import sys
 
@@ -78,6 +78,18 @@ if needle not in stack_text:
 if guard not in stack_text:
     stack_text = stack_text.replace(needle, guard, 1)
     stack.write_text(stack_text)
+
+# Android does not read Cleanup.data in this upstream target, and the crate
+# denies dead-code warnings. Match the corresponding 26.4.1 Android fix.
+cleanup = Path(sys.argv[5])
+cleanup_text = cleanup.read_text()
+field = "    pub(crate) data: Dir,"
+guard = '    #[cfg_attr(target_os = "android", allow(dead_code))]\n' + field
+if field not in cleanup_text:
+    raise SystemExit("Missing expected 26.3 Cleanup.data field")
+if guard not in cleanup_text:
+    cleanup_text = cleanup_text.replace(field, guard, 1)
+    cleanup.write_text(cleanup_text)
 PY
 
 bash "$WORK_DIR/android/build.sh"
